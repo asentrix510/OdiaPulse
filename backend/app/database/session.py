@@ -42,5 +42,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 async def init_db() -> None:
     """Create all registered ORM tables if they do not exist yet."""
+    from app.database import models  # noqa: F401  (registers tables on Base.metadata)
+
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
