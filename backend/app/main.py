@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
+from app.calendar.routes.calendar_routes import router as calendar_router
 from app.common import HealthResponse
 from app.config import get_settings
 from app.database.session import AsyncSessionLocal, engine, init_db
@@ -40,6 +41,7 @@ app.add_middleware(
 )
 
 app.include_router(location_router, prefix=settings.api_prefix)
+app.include_router(calendar_router, prefix=settings.api_prefix)
 
 
 @app.get("/", tags=["Root"])
