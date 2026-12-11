@@ -147,11 +147,11 @@ Each date should provide:
 | Moonset | Where reliable data is available |
 | Significance | Simplified explanation |
 
-Where a tithi changes during a day, the application must show the relevant transition time rather than incorrectly presenting it as lasting for the entire date.
+Where a tithi changes during a day—or spans across two calendar dates (for example, beginning at `04:00 IST` on August 18 and ending at `12:09 IST` on August 19)—the application must display both the full multi-day IST tithi timing window and any intra-day transition times rather than presenting a tithi as lasting solely for a single date.
 
 ### Calendar Accuracy
 
-Calendar calculations must follow verified Odia Panjika reference data and the selected applicable tradition.
+Calendar calculations must follow verified Odia Panjika reference data (explicitly supporting **2026 and 2027** Odisha Panjika & Odisha Government holiday schedules, including Adhika Masa shifts and evening-starting observances) and the selected applicable tradition.
 
 The application must not assume that generic Hindu calendar calculations always match Odisha's regional observances.
 
@@ -197,7 +197,7 @@ Each festival or observance should contain:
 
 - Name in Odia.
 - Name in English.
-- Date and duration.
+- Date, duration, and exact Tithi timing window (start date/time to end date/time in IST).
 - Cultural and religious significance.
 - Historical background, where established.
 - Traditional customs.
@@ -635,17 +635,17 @@ Development follows an incremental, learn-as-you-build approach across **Backend
 1. `app/calendar/engine/constants.py` (30 Tithis, 27 Nakshatras, 27 Yogas, 11 Karanas, Odia months, Varas, Odia digits, and curated Tithi meanings).
 2. `app/calendar/engine/astronomy.py` — Part 1: Julian Day, Lahiri Ayanamsa, solar & lunar longitudes.
 3. `app/calendar/engine/astronomy.py` — Part 2: Sunrise/sunset, moonrise/moonset, and bisection transition solver.
-4. `app/calendar/engine/reference_data.py` (verified 2025–2027 Odisha Panjika festival anchors & notes).
-5. `app/calendar/engine/odia_panjika.py` (Sauramana solar month, Purnimanta lunar month + Adhika Masa detection, Odia Sal/Shaka, daily significance).
-6. `app/calendar/models/schemas.py` (daily, monthly, and annual response schemas).
+4. `app/calendar/engine/reference_data.py` (verified 2025–2027 Odisha Panjika & 2027 Govt holiday festival anchors).
+5. `app/calendar/engine/odia_panjika.py` (Sauramana solar month, Purnimanta lunar month + Adhika Masa detection, multi-day `TithiWindow` helper, Odia Sal/Shaka, daily significance).
+6. `app/calendar/models/schemas.py` (daily, monthly, annual, and `TithiWindow` response schemas).
 7. `app/calendar/services/calendar_service.py` & `app/calendar/routes/calendar_routes.py` (`/calendar/today`, `/day/{date}`, `/month/{y}/{m}`, `/year/{y}`).
-8. Panjika engine unit tests & calendar API tests.
+8. Panjika engine unit tests & 2026–2027 calendar API tests.
 
 ### Phase B4 — Festivals & Cultural Observances (~5 commits)
-*Goal: Learn database seeding (idempotent upserts), relational queries, and date countdowns.*
+*Goal: Learn database seeding (idempotent upserts), relational queries, date countdowns, and festival Tithi timing windows.*
 1. `app/festivals/seed_data.py` (curated bilingual Odia festivals & lunar observances).
-2. `app/festivals/schemas.py` (list, detail, and upcoming observance schemas).
-3. `app/festivals/services.py` (idempotent DB seeder, search/region filters, dynamic lunar observance lookahead).
+2. `app/festivals/schemas.py` (list, detail, and upcoming observance schemas including `tithi_window`).
+3. `app/festivals/services.py` (idempotent DB seeder, search/region filters, dynamic lunar observance lookahead with multi-day IST tithi windows).
 4. `app/festivals/routes.py` (`/festivals`, `/festivals/upcoming`, `/festivals/{slug}`).
 5. Festival API tests.
 

@@ -147,6 +147,21 @@ KARANAS: Dict[str, Tuple[str, str]] = {
 
 ODIA_DIGITS = str.maketrans("0123456789", "୦୧୨୩୪୫୬୭୮୯")
 
+GREGORIAN_MONTHS_SHORT: List[Tuple[str, str]] = [
+    ("Jan", "ଜାନୁ"),
+    ("Feb", "ଫେବୃ"),
+    ("Mar", "ମାର୍ଚ୍ଚ"),
+    ("Apr", "ଏପ୍ରିଲ"),
+    ("May", "ମଇ"),
+    ("Jun", "ଜୁନ"),
+    ("Jul", "ଜୁଲାଇ"),
+    ("Aug", "ଅଗଷ୍ଟ"),
+    ("Sep", "ସେପ୍ଟେ"),
+    ("Oct", "ଅକ୍ଟୋ"),
+    ("Nov", "ନଭେ"),
+    ("Dec", "ଡିସେ"),
+]
+
 
 def to_odia_digits(value: int | str) -> str:
     """Convert ASCII digits (e.g. 1434) to Odia Unicode numerals (୧୪୩୪)."""

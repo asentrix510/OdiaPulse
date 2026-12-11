@@ -11,7 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.cache import cache
-from app.calendar.engine.odia_panjika import DailyPanjikaData, compute_daily_panjika
+from app.calendar.engine.odia_panjika import (
+    DailyPanjikaData,
+    TithiWindowData,
+    compute_daily_panjika,
+    compute_tithi_window_for_date,
+)
 from app.calendar.models.schemas import (
     AnnualCalendarResponse,
     AnnualMonthSummary,
@@ -19,6 +24,7 @@ from app.calendar.models.schemas import (
     FestivalSummaryRef,
     MonthDaySummary,
     MonthlyCalendarResponse,
+    TithiWindow,
     TransitionItem,
 )
 from app.common import BilingualText
@@ -38,7 +44,20 @@ LUNAR_OBSERVANCE_MAP: Dict[int, tuple[str, str, str]] = {
 }
 
 
-def derive_lunar_observances(tithi_index: int) -> List[FestivalSummaryRef]:
+def _to_tithi_window_schema(tw: Optional[TithiWindowData]) -> Optional[TithiWindow]:
+    if tw is None:
+        return None
+    return TithiWindow(
+        tithi=BilingualText(en=tw.tithi_en, od=tw.tithi_od),
+        start_ist_iso=tw.start_ist_iso,
+        end_ist_iso=tw.end_ist_iso,
+        display=BilingualText(en=tw.display_en, od=tw.display_od),
+    )
+
+
+def derive_lunar_observances(
+    tithi_index: int, tithi_window: Optional[TithiWindow] = None
+) -> List[FestivalSummaryRef]:
     """Return recurring lunar observance badges for a sunrise tithi index."""
     entry = LUNAR_OBSERVANCE_MAP.get(tithi_index)
     if not entry:
@@ -51,12 +70,18 @@ def derive_lunar_observances(tithi_index: int) -> List[FestivalSummaryRef]:
             category="lunar_observance",
             is_major=tithi_index in (15, 30, 11, 26),
             is_government_holiday=False,
+            tithi_window=tithi_window,
         )
     ]
 
 
 async def _fetch_festivals_by_date(
-    db: AsyncSession, start_date: date, end_date: date
+    db: AsyncSession,
+    start_date: date,
+    end_date: date,
+    include_tithi_window: bool = False,
+    lat: float = 19.8135,
+    lon: float = 85.8312,
 ) -> Dict[date, List[FestivalSummaryRef]]:
     """Query festival occurrences overlapping [start_date, end_date] grouped by Gregorian date."""
     stmt = (
@@ -72,6 +97,13 @@ async def _fetch_festivals_by_date(
         if occ_end < start_date or occ.festival is None:
             continue
         fest = occ.festival
+        tw_schema: Optional[TithiWindow] = None
+        if include_tithi_window and occ.tithi:
+            tw_data = compute_tithi_window_for_date(
+                occ.event_date, expected_tithi_hint=occ.tithi, lat=lat, lon=lon
+            )
+            tw_schema = _to_tithi_window_schema(tw_data)
+
         cur = max(occ.event_date, start_date)
         limit = min(occ_end, end_date)
         while cur <= limit:
@@ -82,6 +114,7 @@ async def _fetch_festivals_by_date(
                     category=fest.category,
                     is_major=fest.is_major,
                     is_government_holiday=fest.is_government_holiday,
+                    tithi_window=tw_schema,
                 )
             )
             cur += timedelta(days=1)
@@ -95,6 +128,7 @@ def _to_daily_response(
     district_od: str,
     festivals: List[FestivalSummaryRef],
 ) -> DailyPanjikaResponse:
+    tw_schema = _to_tithi_window_schema(data.tithi_window)
     return DailyPanjikaResponse(
         gregorian_date=data.gregorian_date,
         district_slug=district_slug,
@@ -116,6 +150,7 @@ def _to_daily_response(
         tithi_index=data.tithi_index,
         tithi_start_ist=data.tithi_start_ist,
         tithi_end_ist=data.tithi_end_ist,
+        tithi_window=tw_schema,
         tithi_transitions=[
             TransitionItem(
                 name=BilingualText(en=t.name_en, od=t.name_od),
@@ -155,7 +190,7 @@ def _to_daily_response(
         significance=BilingualText(en=data.significance_en, od=data.significance_od),
         tradition=data.tradition,
         festivals=festivals,
-        lunar_observances=derive_lunar_observances(data.tithi_index),
+        lunar_observances=derive_lunar_observances(data.tithi_index, tithi_window=tw_schema),
     )
 
 
@@ -170,7 +205,14 @@ async def get_daily_panjika(
         return cached
 
     panjika = compute_daily_panjika(target_date, lat=district.lat, lon=district.lon)
-    fests_by_date = await _fetch_festivals_by_date(db, target_date, target_date)
+    fests_by_date = await _fetch_festivals_by_date(
+        db,
+        target_date,
+        target_date,
+        include_tithi_window=True,
+        lat=district.lat,
+        lon=district.lon,
+    )
     resp = _to_daily_response(
         panjika,
         district_slug=district.slug,

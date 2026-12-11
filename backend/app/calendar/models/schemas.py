@@ -19,6 +19,15 @@ class TransitionItem(BaseModel):
     end_ist: str
 
 
+class TithiWindow(BaseModel):
+    """Exact multi-day IST timing span for a Tithi or festival."""
+
+    tithi: BilingualText
+    start_ist_iso: str
+    end_ist_iso: str
+    display: BilingualText
+
+
 class FestivalSummaryRef(BaseModel):
     """Compact festival or lunar observance badge attached to a date."""
 
@@ -27,6 +36,7 @@ class FestivalSummaryRef(BaseModel):
     category: str
     is_major: bool
     is_government_holiday: bool = False
+    tithi_window: Optional[TithiWindow] = None
 
 
 class DailyPanjikaResponse(BaseModel):
@@ -45,6 +55,7 @@ class DailyPanjikaResponse(BaseModel):
     tithi_index: int
     tithi_start_ist: str
     tithi_end_ist: str
+    tithi_window: Optional[TithiWindow] = None
     tithi_transitions: List[TransitionItem]
     nakshatra: BilingualText
     nakshatra_end_ist: str

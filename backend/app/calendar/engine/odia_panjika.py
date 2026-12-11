@@ -16,6 +16,7 @@ from app.calendar.engine.astronomy import (
     find_element_bounds,
 )
 from app.calendar.engine.constants import (
+    GREGORIAN_MONTHS_SHORT,
     KARANAS,
     NAKSHATRAS,
     ODIA_SOLAR_MONTHS,
@@ -39,6 +40,18 @@ class TransitionSpan:
     index: int
     start_ist: str
     end_ist: str
+
+
+@dataclass(frozen=True)
+class TithiWindowData:
+    """Exact IST start-to-end window for a Tithi (often spanning two calendar days)."""
+
+    tithi_en: str
+    tithi_od: str
+    start_ist_iso: str
+    end_ist_iso: str
+    display_en: str
+    display_od: str
 
 
 @dataclass(frozen=True)
@@ -66,6 +79,7 @@ class DailyPanjikaData:
     tithi_od: str
     tithi_start_ist: str
     tithi_end_ist: str
+    tithi_window: Optional[TithiWindowData]
     tithi_transitions: List[TransitionSpan]
     nakshatra_en: str
     nakshatra_od: str
@@ -104,6 +118,65 @@ def _fmt_dt_short(dt: datetime, ref_date: date) -> str:
     if local.date() > ref_date:
         return f"{hhmm} (+1d)"
     return f"{hhmm} (-1d)"
+
+
+def _format_tithi_window(
+    start_dt: datetime, end_dt: datetime, tithi_en: str, tithi_od: str
+) -> TithiWindowData:
+    """Format full multi-day IST tithi duration (e.g. '17 Aug, 13:00' or '18 Aug, 04:00 – 19 Aug, 12:09 IST')."""
+    s = start_dt.astimezone(IST)
+    e = end_dt.astimezone(IST)
+    s_mon_en, s_mon_od = GREGORIAN_MONTHS_SHORT[s.month - 1]
+    e_mon_en, e_mon_od = GREGORIAN_MONTHS_SHORT[e.month - 1]
+
+    s_hm = s.strftime("%H:%M")
+    e_hm = e.strftime("%H:%M")
+    display_en = f"{tithi_en}: {s.day} {s_mon_en}, {s_hm} – {e.day} {e_mon_en}, {e_hm} IST"
+    display_od = (
+        f"{tithi_od}: {to_odia_digits(s.day)} {s_mon_od} {to_odia_digits(s_hm)} – "
+        f"{to_odia_digits(e.day)} {e_mon_od} {to_odia_digits(e_hm)} IST"
+    )
+    return TithiWindowData(
+        tithi_en=tithi_en,
+        tithi_od=tithi_od,
+        start_ist_iso=s.isoformat(timespec="minutes"),
+        end_ist_iso=e.isoformat(timespec="minutes"),
+        display_en=display_en,
+        display_od=display_od,
+    )
+
+
+def compute_tithi_window_for_date(
+    target_date: date,
+    expected_tithi_hint: Optional[str] = None,
+    lat: float = 19.8135,
+    lon: float = 85.8312,
+) -> TithiWindowData:
+    """Compute exact multi-day IST tithi window for a date or festival occurrence."""
+    sunrise_dt, sunset_dt = compute_sunrise_sunset(target_date, lat, lon)
+    probes = [
+        sunrise_dt,
+        datetime.combine(target_date, time(12, 0), tzinfo=IST),
+        sunset_dt,
+        datetime.combine(target_date, time(20, 0), tzinfo=IST),
+        datetime.combine(target_date, time(23, 30), tzinfo=IST),
+    ]
+    chosen_dt = sunrise_dt
+    chosen_idx = compute_instant(sunrise_dt).tithi_index
+
+    if expected_tithi_hint:
+        hint = expected_tithi_hint.lower()
+        for probe in probes:
+            idx = compute_instant(probe).tithi_index
+            _, en_name, _ = _tithi_names(idx)
+            if en_name.lower() in hint:
+                chosen_dt = probe
+                chosen_idx = idx
+                break
+
+    _, t_en, t_od = _tithi_names(chosen_idx)
+    start_dt, end_dt = find_element_bounds(chosen_dt, "tithi_index")
+    return _format_tithi_window(start_dt, end_dt, t_en, t_od)
 
 
 def _tithi_names(tithi_idx: int) -> Tuple[str, str, str]:
@@ -292,11 +365,13 @@ def compute_daily_panjika(
     paksha_key, tithi_en, tithi_od = _tithi_names(at_sunrise.tithi_index)
     paksha_en, paksha_od = PAKSHA_NAMES[paksha_key]
     tithi_transitions: List[TransitionSpan] = []
+    tithi_window: Optional[TithiWindowData] = None
 
     if include_moon_and_transitions:
         tithi_start_dt, tithi_end_dt = find_element_bounds(sunrise_dt, "tithi_index")
         tithi_start_str = _fmt_dt_short(tithi_start_dt, target_date)
         tithi_end_str = _fmt_dt_short(tithi_end_dt, target_date)
+        tithi_window = _format_tithi_window(tithi_start_dt, tithi_end_dt, tithi_en, tithi_od)
         raw_tithi_trans = find_day_transitions(target_date, "tithi_index")
         day_start = datetime.combine(target_date, time(0, 0), tzinfo=IST)
 
@@ -437,6 +512,7 @@ def compute_daily_panjika(
         tithi_od=tithi_od,
         tithi_start_ist=tithi_start_str,
         tithi_end_ist=tithi_end_str,
+        tithi_window=tithi_window,
         tithi_transitions=tithi_transitions,
         nakshatra_en=nak_en,
         nakshatra_od=nak_od,
