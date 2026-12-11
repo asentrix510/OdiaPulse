@@ -12,6 +12,8 @@ from app.calendar.routes.calendar_routes import router as calendar_router
 from app.common import HealthResponse
 from app.config import get_settings
 from app.database.session import AsyncSessionLocal, engine, init_db
+from app.festivals.routes import router as festivals_router
+from app.festivals.services import seed_festivals
 from app.location.routes import router as location_router
 
 settings = get_settings()
@@ -19,8 +21,10 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Initialize DB tables on startup and dispose engine cleanly on shutdown."""
+    """Initialize DB tables, seed curated Odia festivals, and dispose engine on shutdown."""
     await init_db()
+    async with AsyncSessionLocal() as db:
+        await seed_festivals(db)
     yield
     await engine.dispose()
 
@@ -42,6 +46,7 @@ app.add_middleware(
 
 app.include_router(location_router, prefix=settings.api_prefix)
 app.include_router(calendar_router, prefix=settings.api_prefix)
+app.include_router(festivals_router, prefix=settings.api_prefix)
 
 
 @app.get("/", tags=["Root"])

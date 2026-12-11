@@ -18,14 +18,17 @@ os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_tmp_db.name}"
 os.environ["ENABLE_SCHEDULER"] = "false"
 
 from app.cache import cache  # noqa: E402
-from app.database.session import engine, init_db  # noqa: E402
+from app.database.session import AsyncSessionLocal, engine, init_db  # noqa: E402
+from app.festivals.services import seed_festivals  # noqa: E402
 from app.main import app  # noqa: E402
 
 
 @pytest_asyncio.fixture(scope="session", autouse=True)
 async def _setup_test_db() -> AsyncGenerator[None, None]:
-    """Initialize tables once per test session and clean up temp SQLite file afterward."""
+    """Initialize tables and seed festivals once per test session."""
     await init_db()
+    async with AsyncSessionLocal() as db:
+        await seed_festivals(db)
     yield
     await engine.dispose()
     try:
