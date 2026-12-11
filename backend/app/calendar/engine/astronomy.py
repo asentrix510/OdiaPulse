@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from typing import Tuple
+from datetime import date, datetime, time, timedelta, timezone
+from typing import List, Optional, Tuple
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -243,3 +243,179 @@ def compute_instant(dt: datetime) -> PanchangaInstant:
         lunar_sidereal_lon=moon_sid,
         elongation=elong,
     )
+
+
+# --- Part 2: Rise/Set, Transition Root-Finding & Solar Month/Day ---
+
+
+def compute_sunrise_sunset(target_date: date, lat: float, lon: float) -> Tuple[datetime, datetime]:
+    """Compute local IST sunrise and sunset for `target_date` at `(lat, lon)`."""
+    noon_ist = datetime.combine(target_date, time(12, 0), tzinfo=IST)
+    jd_noon = datetime_to_jd(noon_ist)
+    _, decl, eq_time = solar_tropical_longitude_and_decl(jd_noon)
+
+    lat_rad = math.radians(lat)
+    decl_rad = math.radians(decl)
+    zenith_rad = math.radians(90.833)
+    cos_ha = (math.cos(zenith_rad) / (math.cos(lat_rad) * math.cos(decl_rad))) - (
+        math.tan(lat_rad) * math.tan(decl_rad)
+    )
+    cos_ha = max(-1.0, min(1.0, cos_ha))
+    ha_deg = math.degrees(math.acos(cos_ha))
+
+    # IST is UTC + 330 minutes
+    solar_noon_min = 720.0 - 4.0 * lon - eq_time + 330.0
+    sunrise_min = solar_noon_min - 4.0 * ha_deg
+    sunset_min = solar_noon_min + 4.0 * ha_deg
+
+    base = datetime.combine(target_date, time(0, 0), tzinfo=IST)
+    return (
+        base + timedelta(minutes=round(sunrise_min)),
+        base + timedelta(minutes=round(sunset_min)),
+    )
+
+
+def _lunar_apparent_altitude(dt: datetime, lat: float, lon: float) -> float:
+    """Compute Moon's apparent altitude (deg) adjusted for horizontal parallax & refraction."""
+    jd = datetime_to_jd(dt)
+    moon_lon, moon_lat, dist_km = lunar_position(jd)
+    t = (jd - 2451545.0) / 36525.0
+    obliq = math.radians(23.439291 - 0.0130042 * t)
+    lam = math.radians(moon_lon)
+    beta = math.radians(moon_lat)
+
+    sin_decl = math.sin(beta) * math.cos(obliq) + math.cos(beta) * math.sin(obliq) * math.sin(lam)
+    decl = math.asin(max(-1.0, min(1.0, sin_decl)))
+    ra = math.atan2(
+        math.sin(lam) * math.cos(obliq) - math.tan(beta) * math.sin(obliq),
+        math.cos(lam),
+    )
+
+    gmst = _norm_deg(
+        280.46061837
+        + 360.98564736629 * (jd - 2451545.0)
+        + 0.000387933 * (t**2)
+        - (t**3) / 38710000.0
+    )
+    lst = math.radians(_norm_deg(gmst + lon))
+    ha = lst - ra
+    lat_rad = math.radians(lat)
+
+    sin_alt = math.sin(lat_rad) * math.sin(decl) + math.cos(lat_rad) * math.cos(decl) * math.cos(ha)
+    geom_alt = math.degrees(math.asin(max(-1.0, min(1.0, sin_alt))))
+
+    hp_deg = math.degrees(math.asin(6378.14 / dist_km))
+    return geom_alt - (hp_deg * math.cos(math.radians(max(0.0, geom_alt))) - 0.583)
+
+
+def compute_moonrise_moonset(
+    target_date: date, lat: float, lon: float
+) -> Tuple[Optional[datetime], Optional[datetime]]:
+    """Find IST moonrise and moonset on `target_date` (either may be None on ~1 day/month)."""
+    start = datetime.combine(target_date, time(0, 0), tzinfo=IST)
+    step = timedelta(minutes=10)
+    moonrise: Optional[datetime] = None
+    moonset: Optional[datetime] = None
+
+    prev_dt = start
+    prev_alt = _lunar_apparent_altitude(prev_dt, lat, lon)
+
+    for i in range(1, 145):
+        cur_dt = start + i * step
+        cur_alt = _lunar_apparent_altitude(cur_dt, lat, lon)
+        if prev_alt < 0.0 <= cur_alt and moonrise is None:
+            lo, hi = prev_dt, cur_dt
+            for _ in range(14):
+                mid = lo + (hi - lo) / 2
+                if _lunar_apparent_altitude(mid, lat, lon) < 0.0:
+                    lo = mid
+                else:
+                    hi = mid
+            moonrise = lo + (hi - lo) / 2
+        elif prev_alt >= 0.0 > cur_alt and moonset is None:
+            lo, hi = prev_dt, cur_dt
+            for _ in range(14):
+                mid = lo + (hi - lo) / 2
+                if _lunar_apparent_altitude(mid, lat, lon) >= 0.0:
+                    lo = mid
+                else:
+                    hi = mid
+            moonset = lo + (hi - lo) / 2
+        prev_dt, prev_alt = cur_dt, cur_alt
+
+    return moonrise, moonset
+
+
+def _bisect_transition(t1: datetime, t2: datetime, attr: str, initial_val: int) -> datetime:
+    """Binary search the exact timestamp between `t1` and `t2` when `attr` changes."""
+    lo, hi = t1, t2
+    for _ in range(22):
+        mid = lo + (hi - lo) / 2
+        if getattr(compute_instant(mid), attr) == initial_val:
+            lo = mid
+        else:
+            hi = mid
+    return hi
+
+
+def find_day_transitions(target_date: date, attr: str) -> List[Tuple[int, int, datetime]]:
+    """Find all transitions of `attr` during the civil IST day (00:00..24:00)."""
+    start = datetime.combine(target_date, time(0, 0), tzinfo=IST)
+    step = timedelta(hours=3)
+    transitions: List[Tuple[int, int, datetime]] = []
+
+    prev_dt = start
+    prev_val = getattr(compute_instant(prev_dt), attr)
+    for i in range(1, 9):
+        cur_dt = start + i * step
+        cur_val = getattr(compute_instant(cur_dt), attr)
+        if cur_val != prev_val:
+            exact_dt = _bisect_transition(prev_dt, cur_dt, attr, prev_val)
+            transitions.append((prev_val, cur_val, exact_dt))
+        prev_dt, prev_val = cur_dt, cur_val
+
+    return transitions
+
+
+def find_element_bounds(ref_dt: datetime, attr: str) -> Tuple[datetime, datetime]:
+    """Find (start_dt, end_dt) in IST for the Panchanga element active at `ref_dt`."""
+    cur_val = getattr(compute_instant(ref_dt), attr)
+    step = timedelta(hours=2)
+
+    t_back = ref_dt
+    start_dt = ref_dt - timedelta(hours=36)
+    for _ in range(18):
+        prev_dt = t_back - step
+        prev_val = getattr(compute_instant(prev_dt), attr)
+        if prev_val != cur_val:
+            start_dt = _bisect_transition(prev_dt, t_back, attr, prev_val)
+            break
+        t_back = prev_dt
+
+    t_fwd = ref_dt
+    end_dt = ref_dt + timedelta(hours=36)
+    for _ in range(18):
+        next_dt = t_fwd + step
+        if getattr(compute_instant(next_dt), attr) != cur_val:
+            end_dt = _bisect_transition(t_fwd, next_dt, attr, cur_val)
+            break
+        t_fwd = next_dt
+
+    return start_dt, end_dt
+
+
+def compute_solar_month_day(target_date: date) -> Tuple[int, int]:
+    """Compute Odia solar month index (0=Baisakha..11=Chaitra) and day (1..32)."""
+    ref_sunset = datetime.combine(target_date, time(17, 45), tzinfo=IST)
+    rashi = compute_instant(ref_sunset).solar_rashi_index
+
+    day_num = 1
+    d = target_date
+    for offset in range(1, 34):
+        prev_day = target_date - timedelta(days=offset)
+        prev_sunset = datetime.combine(prev_day, time(17, 45), tzinfo=IST)
+        if compute_instant(prev_sunset).solar_rashi_index != rashi:
+            day_num = (target_date - d).days + 1
+            break
+        d = prev_day
+    return rashi, day_num
