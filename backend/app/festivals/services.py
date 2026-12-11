@@ -196,10 +196,16 @@ async def get_festival_detail(
         target_tithis = [
             idx for idx, (obs_slug, _, _) in LUNAR_OBSERVANCE_MAP.items() if obs_slug == fest.slug
         ]
-        for offset in range(0, 95):
+        seen_windows: set[str] = set()
+        for offset in range(0, 140):
             d = today_ist + timedelta(days=offset)
             p = compute_daily_panjika(d, include_moon_and_transitions=False)
             if p.tithi_index in target_tithis:
+                tw = _compute_window_schema(d, p.tithi_en)
+                if tw and tw.start_ist_iso in seen_windows:
+                    continue
+                if tw:
+                    seen_windows.add(tw.start_ist_iso)
                 upcoming_dates.append(
                     FestivalUpcomingDateItem(
                         event_date=d,
@@ -207,7 +213,7 @@ async def get_festival_detail(
                         odia_month=p.odia_lunar_month_en,
                         tithi=f"{p.paksha_en} {p.tithi_en}",
                         days_remaining=offset,
-                        tithi_window=_compute_window_schema(d, p.tithi_en),
+                        tithi_window=tw,
                     )
                 )
                 if len(upcoming_dates) >= 4:
