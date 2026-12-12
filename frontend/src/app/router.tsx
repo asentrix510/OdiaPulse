@@ -1,0 +1,33 @@
+import { Route, Routes } from "react-router-dom";
+import { Card } from "../components/ui/Card.tsx";
+import { useLanguage } from "../hooks/useLanguage.tsx";
+import { useLocality } from "../hooks/useLocality.tsx";
+
+function PhasePlaceholder({ title }: { title: string }) {
+  const { pick } = useLanguage();
+  const { district } = useLocality();
+  return (
+    <Card accent="forest" className="max-w-2xl mx-auto mt-6">
+      <h1 className="text-2xl font-semibold text-forest">{title}</h1>
+      <p className="mt-2 text-sm text-muted">
+        Locality: <strong className="text-charcoal">{pick(district.name)}</strong> ({pick(district.headquarters)})
+      </p>
+    </Card>
+  );
+}
+
+export function AppRouter() {
+  const { t } = useLanguage();
+
+  return (
+    <Routes>
+      <Route path="/" element={<PhasePlaceholder title={t.nav.home} />} />
+      <Route path="/calendar" element={<PhasePlaceholder title={t.nav.calendar} />} />
+      <Route path="/festivals" element={<PhasePlaceholder title={t.nav.festivals} />} />
+      <Route path="/festivals/:slug" element={<PhasePlaceholder title={t.nav.festivals} />} />
+      <Route path="/news" element={<PhasePlaceholder title={t.nav.news} />} />
+      <Route path="/weather" element={<PhasePlaceholder title={t.nav.weather} />} />
+      <Route path="/utilities" element={<PhasePlaceholder title={t.nav.utilities} />} />
+    </Routes>
+  );
+}

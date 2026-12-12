@@ -1,11 +1,23 @@
+import { MotionConfig } from "motion/react";
+import { BrowserRouter } from "react-router-dom";
+import { AppRouter } from "./app/router.tsx";
+import { Layout } from "./components/layout/Layout.tsx";
+import { LanguageProvider } from "./hooks/useLanguage.tsx";
+import { LocalityProvider } from "./hooks/useLocality.tsx";
+
 export function App() {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-stone-50 text-stone-900 p-6">
-      <div className="text-center space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">OdiaPulse — ଓଡ଼ିଆ ପଲ୍ସ</h1>
-        <p className="text-stone-600">Your everyday connection to Odisha.</p>
-      </div>
-    </main>
+    <MotionConfig reducedMotion="user">
+      <LanguageProvider>
+        <LocalityProvider>
+          <BrowserRouter>
+            <Layout>
+              <AppRouter />
+            </Layout>
+          </BrowserRouter>
+        </LocalityProvider>
+      </LanguageProvider>
+    </MotionConfig>
   );
 }
 
