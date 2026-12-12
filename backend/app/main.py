@@ -15,6 +15,8 @@ from app.database.session import AsyncSessionLocal, engine, init_db
 from app.festivals.routes import router as festivals_router
 from app.festivals.services import seed_festivals
 from app.location.routes import router as location_router
+from app.news.routes import router as news_router
+from app.news.services import seed_fallback_news_if_empty
 from app.weather.routes import router as weather_router
 
 settings = get_settings()
@@ -26,6 +28,7 @@ async def lifespan(app: FastAPI):
     await init_db()
     async with AsyncSessionLocal() as db:
         await seed_festivals(db)
+        await seed_fallback_news_if_empty(db)
     yield
     await engine.dispose()
 
@@ -49,6 +52,7 @@ app.include_router(location_router, prefix=settings.api_prefix)
 app.include_router(calendar_router, prefix=settings.api_prefix)
 app.include_router(festivals_router, prefix=settings.api_prefix)
 app.include_router(weather_router, prefix=settings.api_prefix)
+app.include_router(news_router, prefix=settings.api_prefix)
 
 
 @app.get("/", tags=["Root"])
