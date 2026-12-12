@@ -1,11 +1,57 @@
-/* OdiaPulse Service Worker — Web Push & Offline Shell */
+/* OdiaPulse Service Worker — PWA Offline Shell & Web Push */
+
+const SHELL_CACHE = "odiapulse-shell-v1";
+const SHELL_ASSETS = ["/", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
+  event.waitUntil(
+    caches
+      .open(SHELL_CACHE)
+      .then((cache) => cache.addAll(SHELL_ASSETS))
+      .catch(() => undefined)
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k !== SHELL_CACHE).map((k) => caches.delete(k)))
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
+    return;
+  }
+
+  // Network-first with offline cache fallback for static shell and SPA routes
+  event.respondWith(
+    fetch(req)
+      .then((resp) => {
+        if (resp.ok) {
+          const copy = resp.clone();
+          caches.open(SHELL_CACHE).then((cache) => cache.put(req, copy)).catch(() => undefined);
+        }
+        return resp;
+      })
+      .catch(async () => {
+        const cached = await caches.match(req);
+        if (cached) return cached;
+        if (req.mode === "navigate") {
+          const rootFallback = await caches.match("/");
+          if (rootFallback) return rootFallback;
+        }
+        throw new Error("Offline");
+      })
+  );
 });
 
 self.addEventListener("push", (event) => {
@@ -27,6 +73,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
+      icon: "/icon.svg",
+      badge: "/icon.svg",
       tag: payload.tag,
       data: { url: payload.url || "/" },
     })

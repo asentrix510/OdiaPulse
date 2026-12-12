@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#1F513F" />
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#E09F3E" stroke-width="10" opacity="0.7" />
+  <text
+    x="256"
+    y="316"
+    text-anchor="middle"
+    font-family="Noto Sans Oriya, sans-serif"
+    font-size="240"
+    font-weight="700"
+    fill="#FAF7F0"
+  >
+    ଓ
+  </text>
+</svg>
