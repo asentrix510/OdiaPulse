@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -17,22 +18,41 @@ from app.festivals.routes import router as festivals_router
 from app.festivals.services import seed_festivals
 from app.location.routes import router as location_router
 from app.news.routes import router as news_router
-from app.news.services import seed_fallback_news_if_empty
+from app.news.services import refresh_news_feeds, seed_fallback_news_if_empty
 from app.notifications.routes import router as notifications_router
+from app.scheduler import start_scheduler, stop_scheduler
 from app.utilities.routes import router as utilities_router
 from app.weather.routes import router as weather_router
 
 settings = get_settings()
 
 
+async def _initial_news_warm() -> None:
+    try:
+        async with AsyncSessionLocal() as db:
+            await refresh_news_feeds(db)
+    except Exception:
+        pass
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Initialize DB tables, seed curated Odia festivals, and dispose engine on shutdown."""
+    """Initialize DB tables, seed curated Odia festivals, and start background jobs."""
     await init_db()
     async with AsyncSessionLocal() as db:
         await seed_festivals(db)
         await seed_fallback_news_if_empty(db)
+
+    bg_task = None
+    if settings.enable_scheduler:
+        start_scheduler()
+        bg_task = asyncio.create_task(_initial_news_warm())
+
     yield
+
+    if bg_task and not bg_task.done():
+        bg_task.cancel()
+    stop_scheduler()
     await engine.dispose()
 
 
