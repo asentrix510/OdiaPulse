@@ -1,5 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import { Card } from "../components/ui/Card.tsx";
+import { CalendarPage } from "../features/calendar/CalendarPage.tsx";
 import { useLanguage } from "../hooks/useLanguage.tsx";
 import { useLocality } from "../hooks/useLocality.tsx";
 
@@ -22,7 +23,7 @@ export function AppRouter() {
   return (
     <Routes>
       <Route path="/" element={<PhasePlaceholder title={t.nav.home} />} />
-      <Route path="/calendar" element={<PhasePlaceholder title={t.nav.calendar} />} />
+      <Route path="/calendar" element={<CalendarPage />} />
       <Route path="/festivals" element={<PhasePlaceholder title={t.nav.festivals} />} />
       <Route path="/festivals/:slug" element={<PhasePlaceholder title={t.nav.festivals} />} />
       <Route path="/news" element={<PhasePlaceholder title={t.nav.news} />} />
