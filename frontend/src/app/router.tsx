@@ -4,6 +4,7 @@ import { CalendarPage } from "../features/calendar/CalendarPage.tsx";
 import { DashboardPage } from "../features/dashboard/DashboardPage.tsx";
 import { FestivalDetailPage } from "../features/festivals/FestivalDetailPage.tsx";
 import { FestivalsPage } from "../features/festivals/FestivalsPage.tsx";
+import { NewsPage } from "../features/news/NewsPage.tsx";
 import { useLanguage } from "../hooks/useLanguage.tsx";
 import { useLocality } from "../hooks/useLocality.tsx";
 
@@ -29,7 +30,7 @@ export function AppRouter() {
       <Route path="/calendar" element={<CalendarPage />} />
       <Route path="/festivals" element={<FestivalsPage />} />
       <Route path="/festivals/:slug" element={<FestivalDetailPage />} />
-      <Route path="/news" element={<PhasePlaceholder title={t.nav.news} />} />
+      <Route path="/news" element={<NewsPage />} />
       <Route path="/weather" element={<PhasePlaceholder title={t.nav.weather} />} />
       <Route path="/utilities" element={<PhasePlaceholder title={t.nav.utilities} />} />
     </Routes>
