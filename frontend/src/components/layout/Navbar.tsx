@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import {
+  Bell,
   CalendarDays,
   CloudSun,
   Compass,
@@ -12,7 +13,11 @@ import { DistrictDropdown } from "../common/DistrictDropdown.tsx";
 import { LanguageToggle } from "../common/LanguageToggle.tsx";
 import { ThemeToggle } from "../common/ThemeToggle.tsx";
 
-export function Navbar() {
+interface NavbarProps {
+  onOpenNotifications: () => void;
+}
+
+export function Navbar({ onOpenNotifications }: NavbarProps) {
   const { t } = useLanguage();
 
   const links = [
@@ -61,6 +66,15 @@ export function Navbar() {
 
         <div className="flex items-center gap-1.5 sm:gap-2">
           <DistrictDropdown />
+          <button
+            type="button"
+            onClick={onOpenNotifications}
+            aria-label={t.notifications.title}
+            title={t.notifications.title}
+            className="inline-flex items-center justify-center rounded-full border border-ivory-border bg-ivory-card p-1.5 text-charcoal hover:border-forest/40 hover:bg-forest-soft/60 transition-colors cursor-pointer"
+          >
+            <Bell className="h-4 w-4 text-terracotta" />
+          </button>
           <ThemeToggle />
           <LanguageToggle />
         </div>
