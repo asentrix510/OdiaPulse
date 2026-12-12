@@ -7,20 +7,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ODISHA_DISTRICTS_FALLBACK } from "../data/odishaDistricts.ts";
 import { api } from "../services/api.ts";
 import type { District } from "../types/api.ts";
 
 const STORAGE_KEY = "odiapulse.district";
 
-const DEFAULT_DISTRICT: District = {
-  slug: "khordha",
-  name: { en: "Khordha", od: "ଖୋର୍ଦ୍ଧା" },
-  headquarters: { en: "Bhubaneswar", od: "ଭୁବନେଶ୍ୱର" },
-  region: "coastal",
-  lat: 20.2961,
-  lon: 85.8245,
-  aliases: ["bhubaneswar", "bbsr", "khurda", "jatni"],
-};
+const DEFAULT_DISTRICT: District =
+  ODISHA_DISTRICTS_FALLBACK.find((d) => d.slug === "khordha") ?? ODISHA_DISTRICTS_FALLBACK[0];
 
 interface LocalityContextValue {
   districtSlug: string;
@@ -44,7 +38,7 @@ function readSavedSlug(): string {
 
 export function LocalityProvider({ children }: { children: ReactNode }) {
   const [districtSlug, setDistrictSlugState] = useState<string>(readSavedSlug);
-  const [districts, setDistricts] = useState<District[]>([DEFAULT_DISTRICT]);
+  const [districts, setDistricts] = useState<District[]>(ODISHA_DISTRICTS_FALLBACK);
   const [isDetecting, setIsDetecting] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
