@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional
 
 import feedparser
 import httpx
-from sqlalchemy import desc, or_, select
+from sqlalchemy import and_, case, desc, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common import BilingualText
@@ -20,6 +20,7 @@ from app.config import get_settings
 from app.database.models import NewsArticleORM
 from app.news.feeds import (
     CATEGORY_LABELS,
+    NATIONAL_ONLY_SOURCES,
     NEWS_FEEDS,
     NewsFeedSource,
     categorize_article,
@@ -96,7 +97,9 @@ async def _fetch_single_feed(
             if not link or not title:
                 continue
             summary = _clean_html(entry.get("summary") or entry.get("description") or "")
-            category = categorize_article(title, summary, feed.default_category)
+            category = categorize_article(
+                title, summary, feed.default_category, source_name=feed.name
+            )
             district_slug = detect_district_slug(title, summary)
             articles.append(
                 {
@@ -150,10 +153,31 @@ async def refresh_news_feeds(db: AsyncSession) -> int:
     return inserted
 
 
+async def reclassify_existing_news(db: AsyncSession) -> None:
+    """Re-tag cached articles so national feeds stay in 'national' and Odisha districts are matched."""
+    rows = (await db.execute(select(NewsArticleORM))).scalars().all()
+    changed = False
+    for row in rows:
+        if row.is_fallback:
+            continue
+        new_district = detect_district_slug(row.title, row.summary)
+        default_cat = "national" if row.source_name in NATIONAL_ONLY_SOURCES else row.category
+        new_cat = categorize_article(
+            row.title, row.summary, default_cat, source_name=row.source_name
+        )
+        if row.district_slug != new_district or row.category != new_cat:
+            row.district_slug = new_district
+            row.category = new_cat
+            changed = True
+    if changed:
+        await db.commit()
+
+
 async def seed_fallback_news_if_empty(db: AsyncSession) -> None:
     """Seed baseline official Odisha info pointers when DB has no news yet."""
     existing_count = len((await db.execute(select(NewsArticleORM.id).limit(1))).scalars().all())
     if existing_count > 0:
+        await reclassify_existing_news(db)
         return
 
     now = datetime.now(timezone.utc)
@@ -235,21 +259,63 @@ async def query_news(
     page: int = 1,
     page_size: int = 20,
 ) -> tuple[int, List[NewsArticleResponse]]:
-    """Query cached news articles with category, district, language, and keyword filters."""
+    """Query cached news articles with hyperlocal district prioritization."""
     stmt = select(NewsArticleORM)
+    cat = category.strip().lower() if category else None
 
-    if category:
-        cat = category.strip().lower()
+    if cat:
         if cat == "district":
             stmt = stmt.where(NewsArticleORM.district_slug.is_not(None))
         else:
             stmt = stmt.where(NewsArticleORM.category == cat)
+    else:
+        # Default / hyperlocal view excludes national-only items unless user picks National tab
+        stmt = stmt.where(
+            NewsArticleORM.category != "national",
+            NewsArticleORM.source_name.not_in(NATIONAL_ONLY_SOURCES),
+        )
 
+    order_clauses = []
     if district:
         d_slug = district.strip().lower()
-        stmt = stmt.where(
-            or_(NewsArticleORM.district_slug == d_slug, NewsArticleORM.district_slug.is_(None))
+        odisha_mention = or_(
+            NewsArticleORM.title.ilike("%odisha%"),
+            NewsArticleORM.summary.ilike("%odisha%"),
+            NewsArticleORM.title.ilike("% odia%"),
+            NewsArticleORM.summary.ilike("% odia%"),
         )
+        if cat != "national":
+            stmt = stmt.where(
+                or_(
+                    NewsArticleORM.district_slug == d_slug,
+                    and_(NewsArticleORM.district_slug.is_(None), odisha_mention),
+                )
+            )
+        else:
+            stmt = stmt.where(
+                or_(NewsArticleORM.district_slug == d_slug, NewsArticleORM.district_slug.is_(None))
+            )
+        # Rank exact district matches first, then explicit Odisha/Odia stories, then newest
+        order_clauses.append(
+            case((NewsArticleORM.district_slug == d_slug, 0), else_=1)
+        )
+
+    order_clauses.append(
+        case(
+            (
+                or_(
+                    NewsArticleORM.title.ilike("%odisha%"),
+                    NewsArticleORM.summary.ilike("%odisha%"),
+                    NewsArticleORM.title.ilike("% odia%"),
+                    NewsArticleORM.summary.ilike("% odia%"),
+                ),
+                0,
+            ),
+            else_=1,
+        )
+    )
+    order_clauses.append(NewsArticleORM.is_fallback.asc())
+    order_clauses.append(desc(NewsArticleORM.published_at))
 
     if language:
         stmt = stmt.where(NewsArticleORM.language == language.strip().lower())
@@ -263,9 +329,7 @@ async def query_news(
             )
         )
 
-    all_rows = (
-        await db.execute(stmt.order_by(desc(NewsArticleORM.published_at)))
-    ).scalars().all()
+    all_rows = (await db.execute(stmt.order_by(*order_clauses))).scalars().all()
 
     total = len(all_rows)
     start = (page - 1) * page_size

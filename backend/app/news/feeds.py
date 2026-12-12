@@ -18,6 +18,8 @@ class NewsFeedSource:
     language: str  # en | od
 
 
+NATIONAL_ONLY_SOURCES = {"The Hindu - National"}
+
 NEWS_FEEDS: List[NewsFeedSource] = [
     NewsFeedSource(
         name="OdishaTV",
@@ -100,22 +102,53 @@ CATEGORY_KEYWORDS: Dict[str, Tuple[str, ...]] = {
     ),
 }
 
+# Hyperlocal landmarks & institutions mapped to district slugs
+DISTRICT_LANDMARKS: Dict[str, Tuple[str, ...]] = {
+    "puri": ("srimandir", "shrimandir", "jagannath temple", "bada danda", "konark", "chilika", "pipili"),
+    "khordha": ("lok seva bhawan", "lingaraj", "nandankanan", "aiims bhubaneswar", "utkal university", "kiit", "kalinga stadium"),
+    "cuttack": ("scb medical", "orissa high court", "barabati", "ravenshaw", "silver city", "bali jatra"),
+    "sambalpur": ("hirakud", "burla", "vssut", "iim sambalpur", "samaleswari"),
+    "sundargarh": ("nit rourkela", "rourkela steel", "rsp "),
+    "balasore": ("chandipur", "drdo", "fakir mohan"),
+    "mayurbhanj": ("similipal", "baripada"),
+    "jagatsinghpur": ("paradip port", "paradeep"),
+    "bhadrak": ("dhamra port",),
+    "ganjam": ("gopalpur", "mkcg", "brahmapur"),
+    "anugul": ("nalco angul", "talcher"),
+    "jharsuguda": ("veer surendra sai airport", "ib valley"),
+}
 
-def categorize_article(title: str, summary: str, default_category: str) -> str:
+
+def detect_district_slug(title: str, summary: str) -> Optional[str]:
+    """Detect an Odisha district slug from article text using districts, aliases, and landmarks."""
+    text = f" {title} {summary} ".lower()
+    for d in ODISHA_DISTRICTS:
+        candidates = (
+            d.name_en.lower(),
+            d.name_od,
+            d.hq_en.lower(),
+            d.hq_od,
+            *d.aliases,
+            *DISTRICT_LANDMARKS.get(d.slug, ()),
+        )
+        for token in candidates:
+            if len(token) >= 3 and token in text:
+                return d.slug
+    return None
+
+
+def categorize_article(
+    title: str, summary: str, default_category: str, source_name: str = ""
+) -> str:
     """Assign an article category using deterministic keyword rules (zero AI)."""
     text = f"{title} {summary}".lower()
+    # Keep non-Odisha national feeds strictly in "national" so they never pollute hyperlocal tabs
+    if (default_category == "national" or source_name in NATIONAL_ONLY_SOURCES) and (
+        "odisha" not in text and detect_district_slug(title, summary) is None
+    ):
+        return "national"
+
     for category, keywords in CATEGORY_KEYWORDS.items():
         if any(kw in text for kw in keywords):
             return category
     return default_category
-
-
-def detect_district_slug(title: str, summary: str) -> Optional[str]:
-    """Detect an Odisha district slug from article text using `ODISHA_DISTRICTS`."""
-    text = f" {title} {summary} ".lower()
-    for d in ODISHA_DISTRICTS:
-        candidates = (d.name_en.lower(), d.hq_en.lower(), *d.aliases)
-        for token in candidates:
-            if len(token) >= 4 and token in text:
-                return d.slug
-    return None

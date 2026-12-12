@@ -64,3 +64,17 @@ async def test_news_listing_and_filters(client: AsyncClient) -> None:
     search_resp = await client.get("/api/v1/news", params={"q": "Krushi"})
     assert search_resp.status_code == 200
     assert search_resp.json()["total"] >= 1
+
+
+def test_national_feed_stays_national_without_odisha_context() -> None:
+    from app.news.feeds import categorize_article, detect_district_slug
+
+    # Even if national article mentions school/government, it must stay "national"
+    cat = categorize_article(
+        "Union Cabinet approves new school education policy in Delhi",
+        "Ministry of Education released guidelines.",
+        "national",
+        source_name="The Hindu - National",
+    )
+    assert cat == "national"
+    assert detect_district_slug("Srimandir chariot rituals draw crowds", "") == "puri"
