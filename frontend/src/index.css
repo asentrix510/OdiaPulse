@@ -1,1 +1,55 @@
 @import "tailwindcss";
+
+@theme {
+  /* OdiaPulse Colour Palette (PRD Section 5.1) */
+  --color-ivory: #FAF7F0;
+  --color-ivory-card: #FFFDF8;
+  --color-ivory-muted: #F2ECE0;
+  --color-ivory-border: #E5DCC9;
+
+  --color-forest: #1F513F;
+  --color-forest-dark: #163D2F;
+  --color-forest-soft: #E8F1ED;
+
+  --color-terracotta: #B85D43;
+  --color-terracotta-soft: #F7EAE6;
+
+  --color-saffron: #E09F3E;
+  --color-saffron-soft: #FBF2DE;
+
+  --color-charcoal: #1E2421;
+  --color-muted: #5C6660;
+
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Oriya", system-ui, -apple-system, sans-serif;
+  --font-serif: "Lora", "Noto Sans Oriya", Georgia, serif;
+  --font-odia: "Noto Sans Oriya", "Plus Jakarta Sans", sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-ivory);
+    color: var(--color-charcoal);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Ensure comfortable line-height for Odia Unicode matras and conjuncts */
+  [lang="od"],
+  .font-odia {
+    font-family: var(--font-odia);
+    line-height: 1.65;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
