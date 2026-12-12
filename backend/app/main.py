@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
+from app.briefing.routes import router as briefing_router
 from app.calendar.routes.calendar_routes import router as calendar_router
 from app.common import HealthResponse
 from app.config import get_settings
@@ -53,6 +54,7 @@ app.add_middleware(
 app.include_router(location_router, prefix=settings.api_prefix)
 app.include_router(calendar_router, prefix=settings.api_prefix)
 app.include_router(festivals_router, prefix=settings.api_prefix)
+app.include_router(briefing_router, prefix=settings.api_prefix)
 app.include_router(weather_router, prefix=settings.api_prefix)
 app.include_router(news_router, prefix=settings.api_prefix)
 app.include_router(notifications_router, prefix=settings.api_prefix)
