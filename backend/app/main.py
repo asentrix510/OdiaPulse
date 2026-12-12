@@ -15,6 +15,7 @@ from app.database.session import AsyncSessionLocal, engine, init_db
 from app.festivals.routes import router as festivals_router
 from app.festivals.services import seed_festivals
 from app.location.routes import router as location_router
+from app.weather.routes import router as weather_router
 
 settings = get_settings()
 
@@ -47,6 +48,7 @@ app.add_middleware(
 app.include_router(location_router, prefix=settings.api_prefix)
 app.include_router(calendar_router, prefix=settings.api_prefix)
 app.include_router(festivals_router, prefix=settings.api_prefix)
+app.include_router(weather_router, prefix=settings.api_prefix)
 
 
 @app.get("/", tags=["Root"])
