@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router-dom";
 import { Card } from "../components/ui/Card.tsx";
 import { CalendarPage } from "../features/calendar/CalendarPage.tsx";
+import { FestivalsPage } from "../features/festivals/FestivalsPage.tsx";
 import { useLanguage } from "../hooks/useLanguage.tsx";
 import { useLocality } from "../hooks/useLocality.tsx";
 
@@ -24,7 +25,7 @@ export function AppRouter() {
     <Routes>
       <Route path="/" element={<PhasePlaceholder title={t.nav.home} />} />
       <Route path="/calendar" element={<CalendarPage />} />
-      <Route path="/festivals" element={<PhasePlaceholder title={t.nav.festivals} />} />
+      <Route path="/festivals" element={<FestivalsPage />} />
       <Route path="/festivals/:slug" element={<PhasePlaceholder title={t.nav.festivals} />} />
       <Route path="/news" element={<PhasePlaceholder title={t.nav.news} />} />
       <Route path="/weather" element={<PhasePlaceholder title={t.nav.weather} />} />
