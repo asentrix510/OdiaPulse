@@ -35,6 +35,8 @@ export const od: LocaleDictionary = {
     sunset: "ସୂର୍ଯ୍ୟାସ୍ତ",
     moonrise: "ଚନ୍ଦ୍ରୋଦୟ",
     moonset: "ଚନ୍ଦ୍ରଅସ୍ତ",
+    lightMode: "ଲାଇଟ୍ ମୋଡ୍‌କୁ ଯାଆନ୍ତୁ",
+    darkMode: "ଡାର୍କ ମୋଡ୍‌କୁ ଯାଆନ୍ତୁ",
   },
   calendar: {
     monthlyView: "ମାସିକ",

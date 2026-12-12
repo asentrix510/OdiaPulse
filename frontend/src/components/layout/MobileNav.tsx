@@ -16,7 +16,7 @@ export function MobileNav() {
 
   return (
     <nav
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-ivory-border bg-ivory-card/95 backdrop-blur-sm"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-ivory-border bg-ivory-card/95 backdrop-blur-sm"
       aria-label="Mobile navigation"
     >
       <div className="grid grid-cols-6">

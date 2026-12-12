@@ -4,21 +4,16 @@ import {
   CloudSun,
   Compass,
   Home,
-  MapPin,
   Newspaper,
   Sparkles,
 } from "lucide-react";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
-import { useLocality } from "../../hooks/useLocality.tsx";
+import { DistrictDropdown } from "../common/DistrictDropdown.tsx";
 import { LanguageToggle } from "../common/LanguageToggle.tsx";
+import { ThemeToggle } from "../common/ThemeToggle.tsx";
 
-interface NavbarProps {
-  onOpenLocality: () => void;
-}
-
-export function Navbar({ onOpenLocality }: NavbarProps) {
-  const { t, pick } = useLanguage();
-  const { district } = useLocality();
+export function Navbar() {
+  const { t } = useLanguage();
 
   const links = [
     { to: "/", label: t.nav.home, icon: Home, end: true },
@@ -31,9 +26,9 @@ export function Navbar({ onOpenLocality }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-ivory-border bg-ivory/95 backdrop-blur-sm">
-      <div className="mx-auto max-w-6xl px-4 h-16 flex items-center justify-between gap-3">
+      <div className="mx-auto max-w-6xl px-4 h-16 flex items-center justify-between gap-2">
         <NavLink to="/" className="flex items-center gap-2.5 shrink-0">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-forest text-ivory font-display font-bold text-lg shadow-xs">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-forest text-white font-display font-bold text-lg shadow-xs">
             ଓ
           </span>
           <div className="leading-tight">
@@ -44,7 +39,7 @@ export function Navbar({ onOpenLocality }: NavbarProps) {
           </div>
         </NavLink>
 
-        <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+        <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
           {links.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -64,15 +59,9 @@ export function Navbar({ onOpenLocality }: NavbarProps) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onOpenLocality}
-            className="inline-flex items-center gap-1.5 rounded-full border border-ivory-border bg-ivory-card px-3 py-1.5 text-xs font-medium text-charcoal hover:border-terracotta/40 transition-colors cursor-pointer"
-          >
-            <MapPin className="h-3.5 w-3.5 text-terracotta" />
-            <span className="max-w-[96px] truncate">{pick(district.name)}</span>
-          </button>
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <DistrictDropdown />
+          <ThemeToggle />
           <LanguageToggle />
         </div>
       </div>

@@ -46,6 +46,26 @@
   }
 }
 
+.dark {
+  --color-ivory: #121614;
+  --color-ivory-card: #1A201D;
+  --color-ivory-muted: #242C28;
+  --color-ivory-border: #2F3A34;
+
+  --color-forest: #4AA882;
+  --color-forest-dark: #388B6A;
+  --color-forest-soft: #1B3128;
+
+  --color-terracotta: #DF8166;
+  --color-terracotta-soft: #33201C;
+
+  --color-saffron: #E8AE52;
+  --color-saffron-soft: #312817;
+
+  --color-charcoal: #F1ECE1;
+  --color-muted: #A4AEA7;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

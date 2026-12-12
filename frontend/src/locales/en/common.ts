@@ -33,6 +33,8 @@ export const en = {
     sunset: "Sunset",
     moonrise: "Moonrise",
     moonset: "Moonset",
+    lightMode: "Switch to light mode",
+    darkMode: "Switch to dark mode",
   },
   calendar: {
     monthlyView: "Monthly",

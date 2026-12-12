@@ -4,19 +4,22 @@ import { AppRouter } from "./app/router.tsx";
 import { Layout } from "./components/layout/Layout.tsx";
 import { LanguageProvider } from "./hooks/useLanguage.tsx";
 import { LocalityProvider } from "./hooks/useLocality.tsx";
+import { ThemeProvider } from "./hooks/useTheme.tsx";
 
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <LanguageProvider>
-        <LocalityProvider>
-          <BrowserRouter>
-            <Layout>
-              <AppRouter />
-            </Layout>
-          </BrowserRouter>
-        </LocalityProvider>
-      </LanguageProvider>
+      <ThemeProvider>
+        <LanguageProvider>
+          <LocalityProvider>
+            <BrowserRouter>
+              <Layout>
+                <AppRouter />
+              </Layout>
+            </BrowserRouter>
+          </LocalityProvider>
+        </LanguageProvider>
+      </ThemeProvider>
     </MotionConfig>
   );
 }
