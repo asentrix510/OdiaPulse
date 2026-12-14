@@ -66,10 +66,10 @@ export function DistrictDropdown() {
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={t.common.selectLocality}
-        className="inline-flex items-center gap-1.5 rounded-full border border-ivory-border bg-ivory-card px-3 py-1.5 text-xs font-medium text-charcoal hover:border-terracotta/50 transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1 sm:gap-1.5 rounded-full border border-ivory-border bg-ivory-card px-2 sm:px-3 py-1.5 text-xs font-medium text-charcoal hover:border-terracotta/50 transition-colors cursor-pointer"
       >
         <MapPin className="h-3.5 w-3.5 text-terracotta shrink-0" />
-        <span className="max-w-[96px] truncate">{pick(district.name)}</span>
+        <span className="max-w-[60px] sm:max-w-[104px] truncate">{pick(district.name)}</span>
         <ChevronDown
           className={`h-3.5 w-3.5 text-muted transition-transform ${open ? "rotate-180" : ""}`}
         />

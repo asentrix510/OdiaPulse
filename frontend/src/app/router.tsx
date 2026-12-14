@@ -26,6 +26,11 @@ const WeatherPage = lazy(() =>
 const UtilitiesPage = lazy(() =>
   import("../features/utilities/UtilitiesPage.tsx").then((m) => ({ default: m.UtilitiesPage }))
 );
+const MobileNavDemoPage = lazy(() =>
+  import("../features/nav-demo/MobileNavDemoPage.tsx").then((m) => ({
+    default: m.MobileNavDemoPage,
+  }))
+);
 
 function RouteFallback() {
   const { t } = useLanguage();
@@ -43,6 +48,7 @@ export function AppRouter() {
         <Route path="/news" element={<NewsPage />} />
         <Route path="/weather" element={<WeatherPage />} />
         <Route path="/utilities" element={<UtilitiesPage />} />
+        <Route path="/mobile-nav-demo" element={<MobileNavDemoPage />} />
       </Routes>
     </Suspense>
   );

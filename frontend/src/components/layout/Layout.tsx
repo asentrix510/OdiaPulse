@@ -9,9 +9,9 @@ export function Layout({ children }: { children: ReactNode }) {
   const { t } = useLanguage();
 
   return (
-    <div className="min-h-screen flex flex-col bg-ivory text-charcoal transition-colors">
+    <div className="min-h-screen flex flex-col bg-ivory text-charcoal transition-colors overflow-x-clip">
       <Navbar onOpenNotifications={() => setNotifOpen(true)} />
-      <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-6 pb-24 lg:pb-10">
+      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 py-6 sm:py-8 pb-28 lg:pb-12">
         {children}
       </main>
       <footer className="hidden lg:block border-t border-ivory-border bg-ivory-card/60 py-4 text-center text-xs text-muted">
