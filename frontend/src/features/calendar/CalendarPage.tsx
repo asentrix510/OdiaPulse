@@ -15,7 +15,6 @@ import type {
 } from "../../types/api.ts";
 import { Badge } from "../../components/ui/Badge.tsx";
 import { Card } from "../../components/ui/Card.tsx";
-import { PageHeader } from "../../components/ui/PageHeader.tsx";
 import RubberSegment from "../../components/ui/RubberSegment.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 import { AnnualOverview } from "./AnnualOverview.tsx";
@@ -148,18 +147,29 @@ export function CalendarPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        icon={<CalendarDays className="h-5 w-5 text-forest" />}
-        title={t.nav.calendar}
-        badge={
-          offlineUsed ? (
-            <Badge variant="saffron">
-              <WifiOff className="h-3 w-3" /> {t.common.offlineNotice}
-            </Badge>
-          ) : undefined
-        }
-        actions={
-          <>
+      <header className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 border-b border-ivory-border pb-4">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-forest">
+              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>ODIA PANJIKA • ଓଡ଼ିଆ ପାଞ୍ଜି</span>
+            </span>
+            {offlineUsed && (
+              <Badge variant="saffron">
+                <WifiOff className="h-3 w-3" /> {t.common.offlineNotice}
+              </Badge>
+            )}
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-charcoal tracking-tight">
+            {t.nav.calendar}
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <label className="inline-flex items-center gap-2">
+            <span className="hidden sm:inline font-label text-xs font-medium text-muted">
+              {lang === "od" ? "ତାରିଖକୁ ଯାଆନ୍ତୁ" : "Jump to date"}
+            </span>
             <input
               type="date"
               aria-label="Jump to date"
@@ -173,32 +183,32 @@ export function CalendarPage() {
                 setViewMonth(Number(val.slice(5, 7)));
                 setMode("daily");
               }}
-              className="min-h-[36px] rounded-full border border-ivory-border bg-ivory-card px-3.5 py-1.5 text-xs font-medium text-charcoal focus:outline-none focus:border-forest"
+              className="min-h-[38px] rounded-full border border-ivory-border bg-ivory-card px-3.5 py-1.5 font-mono text-xs font-medium text-charcoal focus:outline-none focus:border-forest transition-colors"
             />
+          </label>
 
-            <RubberSegment
-              key={lang}
-              items={[
-                { value: "monthly", label: t.calendar.monthlyView },
-                { value: "daily", label: t.calendar.dailyView },
-                { value: "annual", label: t.calendar.annualView },
-              ]}
-              value={mode}
-              onChange={(val) => setMode(val as CalendarMode)}
-              trackColor="var(--color-ivory-muted)"
-              thumbColor="var(--color-forest)"
-              textColor="var(--color-charcoal)"
-              activeTextColor={theme === "dark" ? "#0B1933" : "#ffffff"}
-              size="md"
-              paddingX={12}
-              radius={18}
-              inset={3}
-              equalSlots={false}
-              aria-label="Calendar view mode"
-            />
-          </>
-        }
-      />
+          <RubberSegment
+            key={lang}
+            items={[
+              { value: "monthly", label: t.calendar.monthlyView },
+              { value: "daily", label: t.calendar.dailyView },
+              { value: "annual", label: t.calendar.annualView },
+            ]}
+            value={mode}
+            onChange={(val) => setMode(val as CalendarMode)}
+            trackColor="var(--color-ivory-muted)"
+            thumbColor="var(--color-forest)"
+            textColor="var(--color-charcoal)"
+            activeTextColor={theme === "dark" ? "#0B1933" : "#ffffff"}
+            size="md"
+            paddingX={12}
+            radius={18}
+            inset={3}
+            equalSlots={false}
+            aria-label="Calendar view mode"
+          />
+        </div>
+      </header>
 
       {error && (
         <Card accent="terracotta">
