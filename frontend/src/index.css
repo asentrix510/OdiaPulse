@@ -1,29 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  /* OdiaPulse Colour Palette (PRD Section 5.1) */
-  --color-ivory: #FAF7F0;
-  --color-ivory-card: #FFFDF8;
-  --color-ivory-muted: #F2ECE0;
-  --color-ivory-border: #E5DCC9;
+  /* OdiaPulse Stitch Editorial Palette (Light Mode) */
+  --color-ivory: #F7F9FC;
+  --color-ivory-card: #FFFFFF;
+  --color-ivory-muted: #EEF2F8;
+  --color-ivory-border: #E2E8F0;
 
-  --color-forest: #1F513F;
-  --color-forest-dark: #163D2F;
-  --color-forest-soft: #E8F1ED;
+  --color-forest: #1E3A8A;
+  --color-forest-dark: #172554;
+  --color-forest-soft: #E0E7FF;
 
-  --color-terracotta: #B85D43;
-  --color-terracotta-soft: #F7EAE6;
+  --color-terracotta: #C82D3D;
+  --color-terracotta-soft: #FFE4E6;
 
-  --color-saffron: #E09F3E;
-  --color-saffron-soft: #FBF2DE;
+  --color-saffron: #F59E0B;
+  --color-saffron-soft: #FEF3C7;
 
-  --color-charcoal: #1E2421;
-  --color-muted: #5C6660;
+  --color-charcoal: #0F172A;
+  --color-muted: #475569;
 
   /* Typography */
   --font-sans: "Plus Jakarta Sans", "Noto Sans Oriya", system-ui, -apple-system, sans-serif;
   --font-serif: "Lora", "Noto Sans Oriya", Georgia, serif;
   --font-odia: "Noto Sans Oriya", "Plus Jakarta Sans", sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
@@ -32,6 +33,20 @@
     color: var(--color-charcoal);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-image:
+      radial-gradient(circle at 10% 6%, rgba(30, 58, 138, 0.07) 0%, transparent 40%),
+      radial-gradient(circle at 90% 14%, rgba(200, 45, 61, 0.05) 0%, transparent 38%);
+    background-attachment: fixed;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(circle at 10% 6%, rgba(96, 165, 250, 0.11) 0%, transparent 40%),
+      radial-gradient(circle at 90% 14%, rgba(251, 113, 133, 0.08) 0%, transparent 38%);
   }
 
   /* Ensure comfortable line-height for Odia Unicode matras and conjuncts */
@@ -47,23 +62,79 @@
 }
 
 .dark {
-  --color-ivory: #121614;
-  --color-ivory-card: #1A201D;
-  --color-ivory-muted: #242C28;
-  --color-ivory-border: #2F3A34;
+  --color-ivory: #0B1120;
+  --color-ivory-card: #111827;
+  --color-ivory-muted: #1E293B;
+  --color-ivory-border: #1E293B;
 
-  --color-forest: #4AA882;
-  --color-forest-dark: #388B6A;
-  --color-forest-soft: #1B3128;
+  --color-forest: #60A5FA;
+  --color-forest-dark: #3B82F6;
+  --color-forest-soft: #1E3A5F;
 
-  --color-terracotta: #DF8166;
-  --color-terracotta-soft: #33201C;
+  --color-terracotta: #FB7185;
+  --color-terracotta-soft: #3B1822;
 
-  --color-saffron: #E8AE52;
-  --color-saffron-soft: #312817;
+  --color-saffron: #FBBF24;
+  --color-saffron-soft: #33250B;
 
-  --color-charcoal: #F1ECE1;
-  --color-muted: #A4AEA7;
+  --color-charcoal: #F8FAFC;
+  --color-muted: #94A3B8;
+}
+
+.hero-indigo-grad {
+  background: linear-gradient(135deg, #1E3A8A 0%, #172554 55%, #0F172A 100%);
+}
+
+.dark .hero-indigo-grad {
+  background: linear-gradient(135deg, #1E3A5F 0%, #172554 55%, #0B1120 100%);
+}
+
+.coral-amber-grad {
+  background: linear-gradient(135deg, #9F1239 0%, #881337 55%, #78350F 100%);
+}
+
+.dark .coral-amber-grad {
+  background: linear-gradient(135deg, #4C0519 0%, #881337 55%, #78350F 100%);
+}
+
+.weather-grad {
+  background: linear-gradient(135deg, #FEF3C7 0%, #E0E7FF 58%, #FFFFFF 100%);
+}
+
+.dark .weather-grad {
+  background: linear-gradient(135deg, #33250B 0%, #1E3A5F 58%, #111827 100%);
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.chakra-spin {
+  animation: spin-slow 60s linear infinite;
+}
+
+@keyframes ticker-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 38s linear infinite;
+}
+
+.ticker-wrap:hover .ticker-track {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -72,4 +143,18 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  .chakra-spin,
+  .ticker-track {
+    animation: none !important;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
