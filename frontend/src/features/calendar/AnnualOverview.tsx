@@ -19,11 +19,13 @@ export function AnnualOverview({
   const { t, pick } = useLanguage();
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ivory-border pb-4">
         <div>
-          <h2 className="text-2xl font-bold text-charcoal">{annual.year}</h2>
-          <p className="text-xs text-muted">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-charcoal tracking-tight">
+            {annual.year}
+          </h2>
+          <p className="font-label text-xs sm:text-sm text-muted mt-0.5">
             {t.calendar.odiaYear} {annual.odia_sal_range}
           </p>
         </div>
@@ -32,35 +34,37 @@ export function AnnualOverview({
             type="button"
             onClick={() => onChangeYear(annual.year - 1)}
             aria-label={t.common.previous}
-            className="rounded-full border border-ivory-border bg-ivory-card p-2 hover:bg-ivory-muted cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-full border border-ivory-border bg-ivory-card px-3.5 py-2 font-mono text-xs font-semibold text-charcoal hover:bg-ivory-muted transition-colors cursor-pointer"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-3.5 w-3.5" />
+            <span>{annual.year - 1}</span>
           </button>
           <button
             type="button"
             onClick={() => onChangeYear(annual.year + 1)}
             aria-label={t.common.next}
-            className="rounded-full border border-ivory-border bg-ivory-card p-2 hover:bg-ivory-muted cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-full border border-ivory-border bg-ivory-card px-3.5 py-2 font-mono text-xs font-semibold text-charcoal hover:bg-ivory-muted transition-colors cursor-pointer"
           >
-            <ChevronRight className="h-4 w-4" />
+            <span>{annual.year + 1}</span>
+            <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {annual.months.map((m) => (
-          <Card key={m.month} className="flex flex-col justify-between gap-3">
+          <Card key={m.month} className="p-4 sm:p-5 flex flex-col justify-between gap-3">
             <div>
               <button
                 type="button"
                 onClick={() => onSelectMonth(m.month)}
                 className="text-left w-full group cursor-pointer"
               >
-                <div className="flex items-baseline justify-between">
-                  <h3 className="text-lg font-semibold text-forest group-hover:underline">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="font-display text-lg font-bold text-charcoal group-hover:text-forest transition-colors">
                     {m.month_name_en}
                   </h3>
-                  <span className="text-[11px] text-muted">
+                  <span className="text-[11px] font-semibold text-forest shrink-0">
                     {m.odia_months_spanned.map((om) => pick(om)).join(" / ")}
                   </span>
                 </div>
@@ -75,22 +79,24 @@ export function AnnualOverview({
                       key={`${f.slug}-${f.date}`}
                       type="button"
                       onClick={() => onSelectDate(f.date)}
-                      className="w-full flex items-center justify-between text-left text-xs rounded-lg px-2 py-1 hover:bg-ivory-muted transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-between text-left text-xs rounded-xl px-2.5 py-1.5 hover:bg-ivory-muted transition-colors cursor-pointer"
                     >
-                      <span className="inline-flex items-center gap-1.5 font-medium text-charcoal truncate">
-                        <Sparkles className="h-3 w-3 text-terracotta shrink-0" />
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-terracotta truncate">
+                        <Sparkles className="h-3 w-3 shrink-0" />
                         <span className="truncate">{pick(f.name)}</span>
                       </span>
-                      <span className="text-muted shrink-0 ml-2">{f.date.slice(5)}</span>
+                      <span className="font-mono text-xs text-muted shrink-0 ml-2">
+                        {f.date.slice(5)}
+                      </span>
                     </button>
                   ))
                 )}
               </div>
             </div>
 
-            <div className="pt-2 border-t border-ivory-border flex items-center justify-between text-[11px] text-muted">
+            <div className="pt-2.5 border-t border-ivory-border flex items-center justify-between font-mono text-xs text-muted">
               <span className="inline-flex items-center gap-1">
-                <Moon className="h-3 w-3 text-saffron" />
+                <Moon className="h-3 w-3 text-saffron shrink-0" />
                 Purnima: {m.purnima_dates.map((d) => d.slice(8)).join(", ") || "—"}
               </span>
               <span>
