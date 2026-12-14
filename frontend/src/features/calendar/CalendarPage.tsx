@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, WifiOff } from "lucide-react";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
+import { useTheme } from "../../hooks/useTheme.tsx";
 import {
   getCachedDayPanjika,
   getCachedMonthCalendar,
@@ -14,6 +15,9 @@ import type {
 } from "../../types/api.ts";
 import { Badge } from "../../components/ui/Badge.tsx";
 import { Card } from "../../components/ui/Card.tsx";
+import { PageHeader } from "../../components/ui/PageHeader.tsx";
+import RubberSegment from "../../components/ui/RubberSegment.tsx";
+import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 import { AnnualOverview } from "./AnnualOverview.tsx";
 import { DailyPanjikaPage } from "./DailyPanjikaPage.tsx";
 import { MonthlyGrid } from "./MonthlyGrid.tsx";
@@ -33,8 +37,9 @@ function shiftDateIso(iso: string, deltaDays: number): string {
 }
 
 export function CalendarPage() {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const { districtSlug } = useLocality();
+  const { theme } = useTheme();
   const todayIso = useMemo(() => getTodayIsoIST(), []);
 
   const [mode, setMode] = useState<CalendarMode>("monthly");
@@ -50,7 +55,6 @@ export function CalendarPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Load Monthly Grid
   useEffect(() => {
     if (mode !== "monthly") return;
     let active = true;
@@ -73,7 +77,6 @@ export function CalendarPage() {
     };
   }, [mode, viewYear, viewMonth, districtSlug]);
 
-  // Load Daily Panjika
   useEffect(() => {
     if (mode !== "daily") return;
     let active = true;
@@ -96,7 +99,6 @@ export function CalendarPage() {
     };
   }, [mode, selectedDate, districtSlug]);
 
-  // Load Annual Calendar
   useEffect(() => {
     if (mode !== "annual") return;
     let active = true;
@@ -145,60 +147,58 @@ export function CalendarPage() {
   }
 
   return (
-    <div className="space-y-5">
-      {/* Calendar toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <CalendarDays className="h-6 w-6 text-forest" />
-          <h1 className="text-2xl sm:text-3xl font-bold text-charcoal">{t.nav.calendar}</h1>
-          {offlineUsed && (
+    <div className="space-y-6">
+      <PageHeader
+        icon={<CalendarDays className="h-5 w-5 text-forest" />}
+        title={t.nav.calendar}
+        badge={
+          offlineUsed ? (
             <Badge variant="saffron">
               <WifiOff className="h-3 w-3" /> {t.common.offlineNotice}
             </Badge>
-          )}
-        </div>
+          ) : undefined
+        }
+        actions={
+          <>
+            <input
+              type="date"
+              aria-label="Jump to date"
+              value={selectedDate}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (!val) return;
+                setDirection(val >= selectedDate ? 1 : -1);
+                setSelectedDate(val);
+                setViewYear(Number(val.slice(0, 4)));
+                setViewMonth(Number(val.slice(5, 7)));
+                setMode("daily");
+              }}
+              className="min-h-[36px] rounded-full border border-ivory-border bg-ivory-card px-3.5 py-1.5 text-xs font-medium text-charcoal focus:outline-none focus:border-forest"
+            />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="date"
-            aria-label="Jump to date"
-            value={selectedDate}
-            onChange={(e) => {
-              const val = e.target.value;
-              if (!val) return;
-              setDirection(val >= selectedDate ? 1 : -1);
-              setSelectedDate(val);
-              setViewYear(Number(val.slice(0, 4)));
-              setViewMonth(Number(val.slice(5, 7)));
-              setMode("daily");
-            }}
-            className="rounded-full border border-ivory-border bg-ivory-card px-3 py-1.5 text-xs text-charcoal focus:outline-none focus:border-forest"
-          />
-
-          <div className="inline-flex rounded-full border border-ivory-border bg-ivory-card p-1">
-            {(
-              [
-                ["monthly", t.calendar.monthlyView],
-                ["daily", t.calendar.dailyView],
-                ["annual", t.calendar.annualView],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setMode(key)}
-                className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                  mode === key
-                    ? "bg-forest text-white"
-                    : "text-muted hover:text-charcoal"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+            <RubberSegment
+              key={lang}
+              items={[
+                { value: "monthly", label: t.calendar.monthlyView },
+                { value: "daily", label: t.calendar.dailyView },
+                { value: "annual", label: t.calendar.annualView },
+              ]}
+              value={mode}
+              onChange={(val) => setMode(val as CalendarMode)}
+              trackColor="var(--color-ivory-muted)"
+              thumbColor="var(--color-forest)"
+              textColor="var(--color-charcoal)"
+              activeTextColor={theme === "dark" ? "#0B1933" : "#ffffff"}
+              size="md"
+              paddingX={12}
+              radius={18}
+              inset={3}
+              equalSlots={false}
+              aria-label="Calendar view mode"
+            />
+          </>
+        }
+      />
 
       {error && (
         <Card accent="terracotta">
@@ -206,9 +206,7 @@ export function CalendarPage() {
         </Card>
       )}
 
-      {loading && !error && (
-        <Card className="py-12 text-center text-sm text-muted">{t.common.loading}</Card>
-      )}
+      {loading && !error && <PageSkeleton cards={2} />}
 
       {!loading && !error && mode === "monthly" && monthData && (
         <MonthlyGrid

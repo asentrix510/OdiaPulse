@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
-import { Calendar, Clock, Search, Sparkles } from "lucide-react";
+import { ArrowUpRight, Calendar, Clock, Flame, Search, X } from "lucide-react";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { api } from "../../services/api.ts";
 import type { FestivalListItem, UpcomingObservanceItem } from "../../types/api.ts";
 import { Badge } from "../../components/ui/Badge.tsx";
 import { Card } from "../../components/ui/Card.tsx";
+import { PageHeader } from "../../components/ui/PageHeader.tsx";
+import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 
 export function FestivalsPage() {
   const { t, pick } = useLanguage();
@@ -60,24 +63,38 @@ export function FestivalsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <Sparkles className="h-6 w-6 text-terracotta" />
-          <h1 className="text-2xl sm:text-3xl font-bold text-charcoal">{t.nav.festivals}</h1>
-        </div>
-
-        <div className="relative w-full sm:w-72">
-          <Search className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={`${t.common.search} (Raja, Nuakhai, ପୂର୍ଣ୍ଣିମା...)`}
-            className="w-full rounded-full border border-ivory-border bg-ivory-card pl-9 pr-4 py-2 text-xs sm:text-sm text-charcoal placeholder:text-muted/70 focus:outline-none focus:border-forest"
-          />
-        </div>
-      </div>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className="space-y-6"
+    >
+      <PageHeader
+        icon={<Flame className="h-5 w-5 text-terracotta" />}
+        title={t.nav.festivals}
+        actions={
+          <div className="relative w-full sm:w-72">
+            <Search className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={`${t.common.search} (Raja, Nuakhai, ପୂର୍ଣ୍ଣିମା...)`}
+              className="w-full min-h-[40px] rounded-full border border-ivory-border bg-ivory-card pl-10 pr-9 py-2 text-xs sm:text-sm text-charcoal placeholder:text-muted/70 focus:outline-none focus:border-forest"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-ivory-muted cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        }
+      />
 
       {/* Upcoming Countdowns */}
       {upcoming.length > 0 && !query && !category && (
@@ -85,26 +102,33 @@ export function FestivalsPage() {
           <h2 className="text-lg font-semibold text-charcoal">
             {t.briefing.upcomingEvents}
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {upcoming.map((item) => (
-              <Link key={`${item.slug}-${item.event_date}`} to={`/festivals/${item.slug}`}>
+              <Link
+                key={`${item.slug}-${item.event_date}`}
+                to={`/festivals/${item.slug}`}
+                className="group block"
+              >
                 <Card
                   accent={item.is_major ? "terracotta" : "saffron"}
-                  className="h-full hover:border-terracotta/50 transition-colors"
+                  interactive
+                  className="h-full"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-semibold text-charcoal">{pick(item.name)}</h3>
+                    <h3 className="font-semibold text-charcoal group-hover:text-terracotta transition-colors">
+                      {pick(item.name)}
+                    </h3>
                     <Badge variant={item.days_remaining <= 1 ? "terracotta" : "forest"}>
                       {formatCountdown(item.days_remaining)}
                     </Badge>
                   </div>
-                  <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
+                  <div className="mt-2 flex items-center gap-1.5 text-xs text-muted">
                     <Calendar className="h-3.5 w-3.5" />
                     <span>{item.event_date}</span>
                     {item.odia_month && <span>• {item.odia_month}</span>}
                   </div>
                   {item.tithi_window && (
-                    <div className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-forest bg-forest-soft rounded-lg px-2 py-1">
+                    <div className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-forest bg-forest-soft rounded-xl px-2.5 py-1">
                       <Clock className="h-3 w-3 shrink-0" />
                       <span>{pick(item.tithi_window.display)}</span>
                     </div>
@@ -117,15 +141,15 @@ export function FestivalsPage() {
       )}
 
       {/* Category filters */}
-      <div className="flex flex-wrap gap-2">
+      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
         {categories.map((c) => (
           <button
             key={c.key}
             type="button"
             onClick={() => setCategory(c.key)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
+            className={`shrink-0 min-h-[38px] rounded-full px-4 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
               category === c.key
-                ? "bg-forest text-white border-forest"
+                ? "bg-forest text-white border-forest shadow-xs"
                 : "bg-ivory-card text-charcoal border-ivory-border hover:bg-ivory-muted"
             }`}
           >
@@ -141,17 +165,20 @@ export function FestivalsPage() {
       )}
 
       {loading && !error ? (
-        <Card className="py-12 text-center text-sm text-muted">{t.common.loading}</Card>
+        <PageSkeleton cards={4} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {festivals.map((f) => {
             const countdown = formatCountdown(f.days_remaining);
             return (
-              <Link key={f.slug} to={`/festivals/${f.slug}`}>
-                <Card className="h-full hover:border-forest/50 transition-colors flex flex-col justify-between gap-3">
+              <Link key={f.slug} to={`/festivals/${f.slug}`} className="group block">
+                <Card interactive className="h-full flex flex-col justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <h3 className="text-lg font-bold text-charcoal">{pick(f.name)}</h3>
+                      <h3 className="text-lg font-bold text-charcoal group-hover:text-forest transition-colors flex items-center gap-1.5">
+                        <span>{pick(f.name)}</span>
+                        <ArrowUpRight className="h-4 w-4 text-muted group-hover:text-forest transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </h3>
                       <div className="flex items-center gap-1.5">
                         {f.is_government_holiday && <Badge variant="saffron">Govt Holiday</Badge>}
                         {countdown && <Badge variant="forest">{countdown}</Badge>}
@@ -162,7 +189,7 @@ export function FestivalsPage() {
                     </p>
                   </div>
 
-                  <div className="pt-2 border-t border-ivory-border flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                  <div className="pt-2.5 border-t border-ivory-border flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                     <span>{f.next_date ?? "Recurring monthly"}</span>
                     {f.next_tithi_window && (
                       <span className="inline-flex items-center gap-1 text-forest font-medium">
@@ -177,6 +204,6 @@ export function FestivalsPage() {
           })}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }
