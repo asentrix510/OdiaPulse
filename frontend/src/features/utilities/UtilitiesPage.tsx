@@ -26,7 +26,7 @@ export function UtilitiesPage() {
         if (active) setData(res);
       })
       .catch(() => {
-        if (active) setError("Could not load utility hub. Ensure backend is running.");
+        if (active) setError(t.utilities.loadError);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -34,7 +34,7 @@ export function UtilitiesPage() {
     return () => {
       active = false;
     };
-  }, [districtSlug]);
+  }, [districtSlug, t.utilities.loadError]);
 
   if (loading) {
     return <PageSkeleton cards={4} />;
@@ -43,7 +43,7 @@ export function UtilitiesPage() {
   if (error || !data) {
     return (
       <Card accent="terracotta">
-        <p className="text-sm text-terracotta">{error ?? "Unavailable"}</p>
+        <p className="text-sm text-terracotta">{error ?? t.briefing.unavailable}</p>
       </Card>
     );
   }
@@ -51,6 +51,13 @@ export function UtilitiesPage() {
   const filteredSchemes = schemeCat
     ? data.schemes.filter((s) => s.category === schemeCat)
     : data.schemes;
+
+  const schemeCategoryLabel = (cat: string) => {
+    if (cat === "women_welfare") return t.utilities.womenWelfare;
+    if (cat === "agriculture") return t.utilities.agriculture;
+    if (cat === "health") return t.utilities.health;
+    return cat.replace(/_/g, " ");
+  };
 
   return (
     <motion.div
@@ -63,7 +70,7 @@ export function UtilitiesPage() {
       <header className="border-b border-ivory-border pb-4 space-y-1">
         <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-forest">
           <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>CITIZEN SERVICES • ନାଗରିକ ସେବା</span>
+          <span>{t.utilities.eyebrow}</span>
         </span>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-charcoal tracking-tight">
           {t.nav.utilities}
@@ -73,7 +80,7 @@ export function UtilitiesPage() {
       {/* Emergency & Citizen Helplines */}
       <section className="space-y-4">
         <h2 className="font-display text-xl font-bold text-charcoal">
-          {lang === "od" ? "ଓଡ଼ିଶା ଜରୁରୀକାଳୀନ ଓ ନାଗରିକ ହେଲ୍ପଲାଇନ୍" : "Odisha Emergency & Citizen Helplines"}
+          {t.utilities.helplinesHeading}
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {data.helplines.map((h, idx) => {
@@ -105,7 +112,7 @@ export function UtilitiesPage() {
                 >
                   <Phone className="h-3.5 w-3.5" />
                   <span>
-                    {lang === "od" ? `କଲ୍ ${h.number}` : `Call ${h.number}`}
+                    {t.utilities.callPrefix} {h.number}
                   </span>
                 </a>
               </Card>
@@ -118,14 +125,14 @@ export function UtilitiesPage() {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-bold text-charcoal">
-            {lang === "od" ? "ଓଡ଼ିଶା ସରକାରୀ କଲ୍ୟାଣ ଯୋଜନା" : "Odisha Government Welfare Schemes"}
+            {t.utilities.schemesHeading}
           </h2>
           <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
             {[
-              ["", "All"],
-              ["women_welfare", "Women Welfare"],
-              ["agriculture", "Agriculture"],
-              ["health", "Health"],
+              ["", t.utilities.allSchemes],
+              ["women_welfare", t.utilities.womenWelfare],
+              ["agriculture", t.utilities.agriculture],
+              ["health", t.utilities.health],
             ].map(([key, label]) => (
               <button
                 key={key}
@@ -148,7 +155,7 @@ export function UtilitiesPage() {
             <Card key={s.slug} className="p-5 sm:p-6 flex flex-col justify-between gap-4">
               <div className="space-y-2.5">
                 <span className="inline-block px-2.5 py-0.5 rounded-full bg-forest-soft text-forest font-label text-[11px] font-semibold capitalize">
-                  {s.category.replace(/_/g, " ")}
+                  {schemeCategoryLabel(s.category)}
                 </span>
                 <h3 className="font-display text-lg font-bold text-charcoal leading-snug">
                   {pick(s.name)}
@@ -157,11 +164,11 @@ export function UtilitiesPage() {
                 <p className="text-sm text-charcoal/90 leading-relaxed">{pick(s.summary)}</p>
                 <div className="pt-2 space-y-1 text-xs sm:text-sm">
                   <p>
-                    <strong className="text-charcoal">Eligibility:</strong>{" "}
+                    <strong className="text-charcoal">{t.utilities.eligibility}:</strong>{" "}
                     <span className="text-muted">{pick(s.eligibility)}</span>
                   </p>
                   <p>
-                    <strong className="text-charcoal">Benefit:</strong>{" "}
+                    <strong className="text-charcoal">{t.utilities.benefit}:</strong>{" "}
                     <span className="text-forest font-semibold">{pick(s.benefit)}</span>
                   </p>
                 </div>
@@ -173,7 +180,7 @@ export function UtilitiesPage() {
                 rel="noopener noreferrer"
                 className="self-start inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-forest text-white dark:text-[#0B1933] font-label text-xs font-semibold hover:opacity-90 transition-opacity"
               >
-                <span>{lang === "od" ? "ଅଫିସିଆଲ୍ ପୋର୍ଟାଲ୍" : "Official Portal"}</span>
+                <span>{t.utilities.officialPortal}</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </Card>
@@ -187,19 +194,21 @@ export function UtilitiesPage() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="font-display text-lg sm:text-xl font-bold text-charcoal">
-                Currency Exchange (INR)
+                {t.utilities.currencyHeading}
               </h2>
               <p className="font-label text-xs text-muted mt-0.5">
-                As of {data.currency.as_of_date} • RBI Reference
+                {t.utilities.asOf} {data.currency.as_of_date} • {t.utilities.rbiReference}
               </p>
             </div>
             <span className="px-2.5 py-1 rounded-full bg-ivory-muted border border-ivory-border font-label text-[11px] text-muted shrink-0">
-              {data.currency.is_fallback ? "Offline Fallback Ready" : "Live Reference"}
+              {data.currency.is_fallback
+                ? t.utilities.offlineFallbackReady
+                : t.utilities.liveReference}
             </span>
           </div>
 
           {data.currency.rates.length === 0 ? (
-            <p className="text-xs text-muted">Exchange rates temporarily unavailable offline.</p>
+            <p className="text-xs text-muted">{t.utilities.ratesUnavailable}</p>
           ) : (
             <div className="grid grid-cols-2 gap-2.5 font-mono text-sm">
               {data.currency.rates.map((r) => (
@@ -208,7 +217,7 @@ export function UtilitiesPage() {
                   className="p-3.5 rounded-2xl bg-ivory-muted/80 border border-ivory-border"
                 >
                   <span className="font-semibold text-charcoal">
-                    1 {r.code} → ₹{r.inr_per_unit}
+                    1 {r.code} = ₹{r.inr_per_unit}
                   </span>
                   <span className="block font-sans text-xs text-muted mt-0.5 truncate">
                     {pick(r.name)}
@@ -222,7 +231,7 @@ export function UtilitiesPage() {
         <Card className="lg:col-span-6 p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div className="space-y-2">
             <h2 className="font-display text-lg sm:text-xl font-bold text-charcoal">
-              Agriculture, Mandi &amp; Official Portals
+              {t.utilities.agriHeading}
             </h2>
             <p className="text-sm text-muted leading-relaxed">{pick(data.agri_mandi_note)}</p>
           </div>
@@ -236,7 +245,17 @@ export function UtilitiesPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-forest-soft text-forest font-label text-xs sm:text-sm font-semibold hover:bg-forest hover:text-white dark:hover:text-[#0B1933] transition-colors"
               >
-                <span className="capitalize">{label.replace(/_/g, " ")}</span>
+                <span className="capitalize">
+                  {lang === "od"
+                    ? ({
+                        enam_portal: "ଇ-ନାମ୍ ପୋର୍ଟାଲ୍",
+                        krushak_odisha: "କୃଷକ ଓଡ଼ିଶା",
+                        odisha_gov: "ଓଡ଼ିଶା ସରକାର",
+                        agmarknet: "ଆଗମାର୍କନେଟ୍",
+                        rbi_rates: "ଆରବିଆଇ ଦର",
+                      }[label] ?? label.replace(/_/g, " "))
+                    : label.replace(/_/g, " ")}
+                </span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             ))}

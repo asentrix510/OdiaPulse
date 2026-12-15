@@ -48,11 +48,11 @@ export function NewsPage() {
       setArticles(res.articles);
       setTotal(res.total);
     } catch {
-      setError("Could not load news feed. Ensure backend is running.");
+      setError(t.news.loadError);
     } finally {
       setLoading(false);
     }
-  }, [category, districtOnly, districtSlug, query, page]);
+  }, [category, districtOnly, districtSlug, query, page, t.news.loadError]);
 
   useEffect(() => {
     void loadNews();
@@ -83,10 +83,10 @@ export function NewsPage() {
         <div className="min-w-0 space-y-1">
           <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-forest">
             <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>ODISHA NEWS • ଓଡ଼ିଶା ସମ୍ବାଦ</span>
+            <span>{t.news.eyebrow}</span>
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-charcoal tracking-tight">
-            {lang === "od" ? "ରାଜ୍ୟ ଓ ଜିଲ୍ଲା ସମ୍ବାଦ" : "State & District Dispatches"}
+            {t.news.pageTitle}
           </h1>
         </div>
 
@@ -100,7 +100,7 @@ export function NewsPage() {
                 setQuery(e.target.value);
                 setPage(1);
               }}
-              placeholder={lang === "od" ? "ଶିରୋନାମା ଖୋଜନ୍ତୁ..." : "Search headlines..."}
+              placeholder={t.news.searchPlaceholder}
               aria-label={t.common.search}
               className="w-full min-h-[40px] rounded-full border border-ivory-border bg-ivory-card pl-10 pr-8 py-2 text-xs sm:text-sm text-charcoal focus:outline-none focus:border-forest transition-colors"
             />
@@ -126,7 +126,7 @@ export function NewsPage() {
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-forest px-4 py-2 text-xs font-semibold text-white dark:text-[#0B1933] hover:opacity-95 disabled:opacity-60 transition-opacity cursor-pointer shrink-0"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            <span>{lang === "od" ? "ରିଫ୍ରେସ୍" : "Refresh"}</span>
+            <span>{t.news.refresh}</span>
           </button>
         </div>
       </header>
@@ -186,7 +186,10 @@ export function NewsPage() {
               }`}
             >
               <MapPin className="h-3 w-3" />
-              <span>{pick(district.name)} Focus</span>
+              <span>
+                {pick(district.name)}
+                {lang === "en" ? ` ${t.news.districtFocus}` : ""}
+              </span>
             </button>
             <button
               type="button"
@@ -200,7 +203,7 @@ export function NewsPage() {
                   : "text-muted hover:text-charcoal"
               }`}
             >
-              {lang === "od" ? "ସମଗ୍ର ଓଡ଼ିଶା" : "All Odisha"}
+              {t.news.allOdisha}
             </button>
           </div>
         )}
@@ -216,7 +219,7 @@ export function NewsPage() {
         <PageSkeleton cards={4} />
       ) : articles.length === 0 ? (
         <Card className="py-12 text-center text-sm text-muted">
-          No articles matched your filter.
+          {t.news.noArticles}
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -257,10 +260,13 @@ export function NewsPage() {
 
                 <div className="flex items-center justify-between gap-2 pt-3 border-t border-ivory-border text-xs">
                   <span className="text-muted truncate">
-                    {a.source_name} • {new Date(a.published_at).toLocaleDateString()}
+                    {a.source_name} •{" "}
+                    {new Date(a.published_at).toLocaleDateString(
+                      lang === "od" ? "or-IN" : "en-IN"
+                    )}
                   </span>
                   <span className="inline-flex items-center gap-1 font-semibold text-forest shrink-0">
-                    <span>{lang === "od" ? "ସମ୍ପୂର୍ଣ୍ଣ ପଢ଼ନ୍ତୁ" : "Read Full Story"}</span>
+                    <span>{t.news.readFullStory}</span>
                     <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </span>
                 </div>
@@ -281,7 +287,7 @@ export function NewsPage() {
             ← {t.common.previous}
           </button>
           <span className="font-mono text-xs sm:text-sm text-muted">
-            Page {page} of {totalPages}
+            {t.news.pageLabel} {page} {t.news.ofLabel} {totalPages}
           </span>
           <button
             type="button"

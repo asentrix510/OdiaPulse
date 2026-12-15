@@ -34,7 +34,12 @@ export function FestivalsPage() {
         setUpcoming(upRes.items.slice(0, 6));
       })
       .catch(() => {
-        if (active) setError("Could not load festivals. Ensure backend is running.");
+        if (active)
+          setError(
+            lang === "od"
+              ? "ପର୍ବପର୍ବାଣି ତଥ୍ୟ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ବ୍ୟାକେଣ୍ଡ୍ ଚାଲୁଛି କି ନାହିଁ ଯାଞ୍ଚ କରନ୍ତୁ।"
+              : "Could not load festivals. Ensure backend is running."
+          );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -43,7 +48,7 @@ export function FestivalsPage() {
     return () => {
       active = false;
     };
-  }, [category, query]);
+  }, [category, query, lang]);
 
   const categories = [
     { key: "", label: t.festivals.allCategories },
@@ -72,7 +77,7 @@ export function FestivalsPage() {
         <div className="min-w-0 space-y-1">
           <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-forest">
             <Flame className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
-            <span>FESTIVALS HUB • ପର୍ବପର୍ବାଣି</span>
+            <span>{lang === "od" ? "ପର୍ବପର୍ବାଣି ହବ୍" : "FESTIVALS HUB"}</span>
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-charcoal tracking-tight">
             {lang === "od" ? t.nav.festivals : "Odisha Festivals & Observances"}
@@ -137,7 +142,7 @@ export function FestivalsPage() {
                         isGradientCard ? "text-white/85" : "text-forest"
                       }`}
                     >
-                      {item.odia_month || "Odisha Panjika"}
+                      {item.odia_month || (lang === "od" ? "ଓଡ଼ିଆ ପାଞ୍ଜି" : "Odisha Panjika")}
                     </span>
                     {countdown && (
                       <span
@@ -203,13 +208,13 @@ export function FestivalsPage() {
         <PageSkeleton cards={6} />
       ) : festivals.length === 0 ? (
         <Card className="py-12 text-center text-sm text-muted">
-          No festivals matched your filter.
+          {lang === "od" ? "ଆପଣଙ୍କ ସନ୍ଧାନ ଅନୁସାରେ କୌଣସି ପର୍ବ ମିଳିଲା ନାହିଁ।" : "No festivals matched your filter."}
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {festivals.map((f) => {
             const countdown = formatCountdown(f.days_remaining);
-            const secondaryTitle = lang === "en" ? f.name.od : f.name.en;
+            const secondaryTitle = lang === "en" ? f.name.od : null;
             return (
               <Link key={f.slug} to={`/festivals/${f.slug}`} className="group block">
                 <Card
@@ -251,7 +256,8 @@ export function FestivalsPage() {
                   <div className="pt-3 border-t border-ivory-border flex items-center justify-between gap-3">
                     <div className="min-w-0 font-mono text-xs">
                       <div className="font-medium text-charcoal truncate">
-                        {f.next_date ?? "Recurring monthly"}
+                        {f.next_date ??
+                          (lang === "od" ? "ପ୍ରତି ମାସରେ ପାଳିତ" : "Recurring monthly")}
                       </div>
                       {f.next_tithi_window && (
                         <div className="text-[11px] text-muted truncate mt-0.5">

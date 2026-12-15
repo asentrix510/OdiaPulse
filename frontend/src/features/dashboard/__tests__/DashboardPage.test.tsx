@@ -112,7 +112,7 @@ const MOCK_BRIEFING: DailyBriefingResponse = {
       {
         alert_type: "wind",
         severity: "warning",
-        title: { en: "Yellow Wind Advisory — Puri Coast", od: "ବାୟୁ ସତର୍କତା" },
+        title: { en: "Yellow Wind Advisory, Puri Coast", od: "ବାୟୁ ସତର୍କତା" },
         description: { en: "Gusty coastal winds 40-50 km/h.", od: "୪୦-୫୦ କିମି ବେଗରେ ପବନ" },
       },
     ],

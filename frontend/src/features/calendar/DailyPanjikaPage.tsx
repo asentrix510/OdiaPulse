@@ -178,7 +178,9 @@ export function DailyPanjikaPage({
                   )}
                 </div>
                 <div className="font-mono text-[11px] text-muted mt-1">
-                  till {panjika.nakshatra_end_ist} IST
+                  {lang === "od"
+                    ? `${panjika.nakshatra_end_ist} ପର୍ଯ୍ୟନ୍ତ`
+                    : `till ${panjika.nakshatra_end_ist} IST`}
                 </div>
               </div>
 
@@ -190,7 +192,12 @@ export function DailyPanjikaPage({
                   {pick(panjika.yoga)}
                 </div>
                 <div className="text-xs text-muted mt-1">
-                  {pick(panjika.karana)} • <span className="font-mono text-[11px]">till {panjika.yoga_end_ist}</span>
+                  {pick(panjika.karana)} •{" "}
+                  <span className="font-mono text-[11px]">
+                    {lang === "od"
+                      ? `${panjika.yoga_end_ist} ପର୍ଯ୍ୟନ୍ତ`
+                      : `till ${panjika.yoga_end_ist}`}
+                  </span>
                 </div>
               </div>
 
@@ -221,7 +228,8 @@ export function DailyPanjikaPage({
                   >
                     <span className="font-semibold text-charcoal">{pick(tr.name)}</span>
                     <span className="font-mono text-[11px] text-muted ml-2">
-                      {tr.start_ist} – {tr.end_ist} IST
+                      {tr.start_ist} – {tr.end_ist}
+                      {lang === "od" ? "" : " IST"}
                     </span>
                   </div>
                 ))}
@@ -235,7 +243,8 @@ export function DailyPanjikaPage({
                 <div>
                   <div className="text-[11px] text-muted">{t.common.sunrise}</div>
                   <div className="font-mono text-sm font-semibold tabular-nums">
-                    {panjika.sunrise_ist} IST
+                    {panjika.sunrise_ist}
+                    {lang === "od" ? "" : " IST"}
                   </div>
                 </div>
               </div>
@@ -244,7 +253,8 @@ export function DailyPanjikaPage({
                 <div>
                   <div className="text-[11px] text-muted">{t.common.sunset}</div>
                   <div className="font-mono text-sm font-semibold tabular-nums">
-                    {panjika.sunset_ist} IST
+                    {panjika.sunset_ist}
+                    {lang === "od" ? "" : " IST"}
                   </div>
                 </div>
               </div>
@@ -253,7 +263,9 @@ export function DailyPanjikaPage({
                 <div>
                   <div className="text-[11px] text-muted">{t.common.moonrise}</div>
                   <div className="font-mono text-sm font-semibold tabular-nums">
-                    {panjika.moonrise_ist ? `${panjika.moonrise_ist} IST` : "—"}
+                    {panjika.moonrise_ist
+                      ? `${panjika.moonrise_ist}${lang === "od" ? "" : " IST"}`
+                      : "--"}
                   </div>
                 </div>
               </div>
@@ -262,7 +274,9 @@ export function DailyPanjikaPage({
                 <div>
                   <div className="text-[11px] text-muted">{t.common.moonset}</div>
                   <div className="font-mono text-sm font-semibold tabular-nums">
-                    {panjika.moonset_ist ? `${panjika.moonset_ist} IST` : "—"}
+                    {panjika.moonset_ist
+                      ? `${panjika.moonset_ist}${lang === "od" ? "" : " IST"}`
+                      : "--"}
                   </div>
                 </div>
               </div>

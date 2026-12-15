@@ -10,13 +10,28 @@ interface AnnualOverviewProps {
   onChangeYear: (year: number) => void;
 }
 
+const GREGORIAN_MONTHS_OD = [
+  "ଜାନୁଆରୀ",
+  "ଫେବୃଆରୀ",
+  "ମାର୍ଚ୍ଚ",
+  "ଏପ୍ରିଲ",
+  "ମଇ",
+  "ଜୁନ",
+  "ଜୁଲାଇ",
+  "ଅଗଷ୍ଟ",
+  "ସେପ୍ଟେମ୍ବର",
+  "ଅକ୍ଟୋବର",
+  "ନଭେମ୍ବର",
+  "ଡିସେମ୍ବର",
+];
+
 export function AnnualOverview({
   annual,
   onSelectMonth,
   onSelectDate,
   onChangeYear,
 }: AnnualOverviewProps) {
-  const { t, pick } = useLanguage();
+  const { lang, t, pick } = useLanguage();
 
   return (
     <div className="space-y-5">
@@ -62,7 +77,9 @@ export function AnnualOverview({
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="font-display text-lg font-bold text-charcoal group-hover:text-forest transition-colors">
-                    {m.month_name_en}
+                    {lang === "od"
+                      ? (GREGORIAN_MONTHS_OD[m.month - 1] ?? m.month_name_en)
+                      : m.month_name_en}
                   </h3>
                   <span className="text-[11px] font-semibold text-forest shrink-0">
                     {m.odia_months_spanned.map((om) => pick(om)).join(" / ")}
@@ -72,7 +89,9 @@ export function AnnualOverview({
 
               <div className="mt-3 space-y-1.5">
                 {m.major_festivals.length === 0 ? (
-                  <p className="text-xs text-muted italic">Regular lunar observances</p>
+                  <p className="text-xs text-muted italic">
+                    {lang === "od" ? "ନିୟମିତ ଚାନ୍ଦ୍ର ବ୍ରତ" : "Regular lunar observances"}
+                  </p>
                 ) : (
                   m.major_festivals.slice(0, 4).map((f) => (
                     <button
@@ -97,10 +116,12 @@ export function AnnualOverview({
             <div className="pt-2.5 border-t border-ivory-border flex items-center justify-between font-mono text-xs text-muted">
               <span className="inline-flex items-center gap-1">
                 <Moon className="h-3 w-3 text-saffron shrink-0" />
-                Purnima: {m.purnima_dates.map((d) => d.slice(8)).join(", ") || "—"}
+                {lang === "od" ? "ପୂର୍ଣ୍ଣିମା" : "Purnima"}:{" "}
+                {m.purnima_dates.map((d) => d.slice(8)).join(", ") || "--"}
               </span>
               <span>
-                Amavasya: {m.amavasya_dates.map((d) => d.slice(8)).join(", ") || "—"}
+                {lang === "od" ? "ଅମାବାସ୍ୟା" : "Amavasya"}:{" "}
+                {m.amavasya_dates.map((d) => d.slice(8)).join(", ") || "--"}
               </span>
             </div>
           </Card>

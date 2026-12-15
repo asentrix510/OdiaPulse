@@ -66,7 +66,12 @@ export function CalendarPage() {
         setOfflineUsed(res.fromOfflineCache);
       })
       .catch(() => {
-        if (active) setError("Could not load monthly Odia calendar. Ensure backend is running.");
+        if (active)
+          setError(
+            lang === "od"
+              ? "ମାସିକ ଓଡ଼ିଆ କ୍ୟାଲେଣ୍ଡର ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।"
+              : "Could not load monthly Odia calendar. Ensure backend is running."
+          );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -74,7 +79,7 @@ export function CalendarPage() {
     return () => {
       active = false;
     };
-  }, [mode, viewYear, viewMonth, districtSlug]);
+  }, [mode, viewYear, viewMonth, districtSlug, lang]);
 
   useEffect(() => {
     if (mode !== "daily") return;
@@ -88,7 +93,12 @@ export function CalendarPage() {
         setOfflineUsed(res.fromOfflineCache);
       })
       .catch(() => {
-        if (active) setError("Could not load daily Panjika. Ensure backend is running.");
+        if (active)
+          setError(
+            lang === "od"
+              ? "ଦୈନିକ ପାଞ୍ଜି ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।"
+              : "Could not load daily Panjika. Ensure backend is running."
+          );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -96,7 +106,7 @@ export function CalendarPage() {
     return () => {
       active = false;
     };
-  }, [mode, selectedDate, districtSlug]);
+  }, [mode, selectedDate, districtSlug, lang]);
 
   useEffect(() => {
     if (mode !== "annual") return;
@@ -110,7 +120,12 @@ export function CalendarPage() {
         setOfflineUsed(res.fromOfflineCache);
       })
       .catch(() => {
-        if (active) setError("Could not load annual calendar. Ensure backend is running.");
+        if (active)
+          setError(
+            lang === "od"
+              ? "ବାର୍ଷିକ କ୍ୟାଲେଣ୍ଡର ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।"
+              : "Could not load annual calendar. Ensure backend is running."
+          );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -152,7 +167,7 @@ export function CalendarPage() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-forest">
               <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>ODIA PANJIKA • ଓଡ଼ିଆ ପାଞ୍ଜି</span>
+              <span>{lang === "od" ? "ଓଡ଼ିଆ ପାଞ୍ଜି" : "ODIA PANJIKA"}</span>
             </span>
             {offlineUsed && (
               <Badge variant="saffron">
@@ -172,7 +187,7 @@ export function CalendarPage() {
             </span>
             <input
               type="date"
-              aria-label="Jump to date"
+              aria-label={lang === "od" ? "ତାରିଖକୁ ଯାଆନ୍ତୁ" : "Jump to date"}
               value={selectedDate}
               onChange={(e) => {
                 const val = e.target.value;
@@ -205,7 +220,7 @@ export function CalendarPage() {
             radius={18}
             inset={3}
             equalSlots={false}
-            aria-label="Calendar view mode"
+            aria-label={lang === "od" ? "କ୍ୟାଲେଣ୍ଡର ଦୃଶ୍ୟ" : "Calendar view mode"}
           />
         </div>
       </header>

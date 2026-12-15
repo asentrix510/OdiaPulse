@@ -229,14 +229,15 @@ export function MonthlyGrid({
       {/* Compact Legend */}
       <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-muted">
         <Badge variant="saffron">
-          <Sun className="h-3 w-3" /> Purnima
+          <Sun className="h-3 w-3" /> {lang === "od" ? "ପୂର୍ଣ୍ଣିମା" : "Purnima"}
         </Badge>
         <Badge variant="neutral">
-          <Moon className="h-3 w-3" /> Amavasya
+          <Moon className="h-3 w-3" /> {lang === "od" ? "ଅମାବାସ୍ୟା" : "Amavasya"}
         </Badge>
-        <Badge variant="forest">Ekadashi</Badge>
+        <Badge variant="forest">{lang === "od" ? "ଏକାଦଶୀ" : "Ekadashi"}</Badge>
         <Badge variant="terracotta">
-          <Sparkles className="h-3 w-3" /> Festival / Sankranti
+          <Sparkles className="h-3 w-3" />{" "}
+          {lang === "od" ? "ପର୍ବ / ସଂକ୍ରାନ୍ତି" : "Festival / Sankranti"}
         </Badge>
       </div>
     </section>

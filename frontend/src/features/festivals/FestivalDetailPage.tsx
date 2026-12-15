@@ -33,7 +33,12 @@ export function FestivalDetailPage() {
         if (active) setDetail(res);
       })
       .catch(() => {
-        if (active) setError("Festival not found or backend unavailable.");
+        if (active)
+          setError(
+            lang === "od"
+              ? "ପର୍ବ ବିବରଣୀ ମିଳିଲା ନାହିଁ କିମ୍ବା ବ୍ୟାକେଣ୍ଡ୍ ଉପଲବ୍ଧ ନାହିଁ।"
+              : "Festival not found or backend unavailable."
+          );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -42,7 +47,7 @@ export function FestivalDetailPage() {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, lang]);
 
   if (loading) {
     return <PageSkeleton cards={4} />;
@@ -59,7 +64,9 @@ export function FestivalDetailPage() {
           <span>{t.nav.festivals}</span>
         </Link>
         <Card accent="terracotta">
-          <p className="text-sm text-terracotta">{error ?? "Not found"}</p>
+          <p className="text-sm text-terracotta">
+            {error ?? (lang === "od" ? "ମିଳିଲା ନାହିଁ" : "Not found")}
+          </p>
         </Card>
       </div>
     );
@@ -68,6 +75,16 @@ export function FestivalDetailPage() {
   const customsList = lang === "od" ? detail.customs.od : detail.customs.en;
   const ritualsList = lang === "od" ? detail.rituals.od : detail.rituals.en;
   const foodList = lang === "od" ? detail.traditional_food.od : detail.traditional_food.en;
+  const categoryLabel =
+    detail.category === "major_festival"
+      ? t.festivals.majorFestivals
+      : detail.category === "lunar_observance"
+      ? t.festivals.lunarObservances
+      : detail.category === "regional_temple"
+      ? t.festivals.templeFestivals
+      : detail.category === "cultural_day"
+      ? t.festivals.culturalDays
+      : detail.category.replace(/_/g, " ");
 
   return (
     <motion.div
@@ -88,10 +105,15 @@ export function FestivalDetailPage() {
       <section className="rounded-3xl hero-indigo-grad p-6 sm:p-8 text-white space-y-3 shadow-[0_12px_36px_-12px_rgba(15,23,42,0.4)]">
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-3 py-1 rounded-full bg-white/15 font-label text-xs font-semibold capitalize">
-            {detail.category.replace(/_/g, " ")}
+            {categoryLabel}
           </span>
           <span className="px-3 py-1 rounded-full bg-white/15 font-label text-xs font-semibold">
-            {detail.duration_days} {detail.duration_days === 1 ? "Day" : "Days"}
+            {detail.duration_days}{" "}
+            {lang === "od"
+              ? "ଦିନ"
+              : detail.duration_days === 1
+              ? "Day"
+              : "Days"}
           </span>
           {detail.is_government_holiday && (
             <span className="px-3 py-1 rounded-full bg-[#0D7A5F] text-white font-label text-xs font-semibold">
@@ -104,9 +126,11 @@ export function FestivalDetailPage() {
           {pick(detail.name)}
         </h1>
 
-        <p className="font-display text-lg sm:text-xl font-semibold font-odia text-white/90">
-          {lang === "od" ? detail.name.en : detail.name.od}
-        </p>
+        {lang === "en" && (
+          <p className="font-display text-lg sm:text-xl font-semibold font-odia text-white/90">
+            {detail.name.od}
+          </p>
+        )}
 
         <p className="text-base sm:text-lg text-white/90 leading-relaxed max-w-3xl">
           {pick(detail.short_summary)}

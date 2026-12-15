@@ -5,15 +5,29 @@ import {
   AlertTriangle,
   ArrowRight,
   ArrowUpRight,
+  Compass,
   Phone,
-  Sun,
 } from "lucide-react";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
 import { api } from "../../services/api.ts";
 import type { DailyBriefingResponse } from "../../types/api.ts";
+import { getWeatherVisual } from "../../utils/weatherVisual.ts";
 import { Card } from "../../components/ui/Card.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
+
+function normalizeGreeting(text: string): string {
+  return text
+    .replace(/^(Suprabhat|Nomaskar|Shubha Sandhya|Shubha Ratri)!\s*/i, "")
+    .replace(
+      /\bGood (morning|afternoon|evening|night)\s+(?:in|from)\s+/i,
+      (_, part: string) => {
+        const cap = part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+        return `Good ${cap}, `;
+      }
+    )
+    .trim();
+}
 
 export function DashboardPage() {
   const { lang, t, pick } = useLanguage();
@@ -32,10 +46,7 @@ export function DashboardPage() {
         if (active) setBriefing(res);
       })
       .catch(() => {
-        if (active)
-          setError(
-            "Could not load daily briefing. Ensure backend is running on port 8000."
-          );
+        if (active) setError(t.briefing.loadError);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -44,7 +55,7 @@ export function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [districtSlug]);
+  }, [districtSlug, t.briefing.loadError]);
 
   if (loading) {
     return <PageSkeleton cards={4} />;
@@ -53,7 +64,9 @@ export function DashboardPage() {
   if (error || !briefing) {
     return (
       <Card accent="terracotta">
-        <p className="text-sm text-terracotta">{error ?? "Unavailable"}</p>
+        <p className="text-sm text-terracotta">
+          {error ?? t.briefing.unavailable}
+        </p>
       </Card>
     );
   }
@@ -68,26 +81,32 @@ export function DashboardPage() {
   } = briefing;
 
   const districtName = pick(briefing.district_name);
-  const greetingText = pick(briefing.greeting);
+  const greetingText = normalizeGreeting(pick(briefing.greeting));
   const showDistrictInGreeting = !greetingText
     .toLowerCase()
     .includes(districtName.toLowerCase());
   const panjikaDisplay =
     lang === "od" ? panjika.odia_date.display_od : panjika.odia_date.display_en;
+  const weatherVisual = getWeatherVisual(
+    weather.condition.en,
+    weather.rain_probability,
+    { sunrise: panjika.sunrise_ist, sunset: panjika.sunset_ist }
+  );
+  const WeatherIcon = weatherVisual.Icon;
 
   const tickerItems = [
-    `PANJIKA: ${panjikaDisplay.toUpperCase()} • ${pick(panjika.tithi).toUpperCase()}`,
-    `${districtName.toUpperCase()}: ${Math.round(weather.temperature_c)}°C ${pick(
+    `${t.briefing.panjikaTicker}: ${panjikaDisplay} • ${pick(panjika.tithi)}`,
+    `${districtName}: ${Math.round(weather.temperature_c)}°C ${pick(
       weather.condition
-    ).toUpperCase()} • RAIN ${weather.rain_probability}%`,
+    )} • ${t.briefing.rainTicker} ${weather.rain_probability}%`,
     weather.alerts[0]
-      ? `ALERT: ${pick(weather.alerts[0].title).toUpperCase()}`
-      : `SUNRISE ${panjika.sunrise_ist} IST • SUNSET ${panjika.sunset_ist} IST`,
+      ? `${t.briefing.alertTicker}: ${pick(weather.alerts[0].title)}`
+      : `${t.common.sunrise} ${panjika.sunrise_ist} • ${t.common.sunset} ${panjika.sunset_ist}`,
     next_observance
-      ? `NEXT OBSERVANCE: ${pick(next_observance.name).toUpperCase()} (${
+      ? `${t.briefing.upcomingObservance}: ${pick(next_observance.name)} (${
           next_observance.event_date
         })`
-      : `${t.brand.name.toUpperCase()} • ${t.brand.tagline.toUpperCase()}`,
+      : `${t.brand.name} • ${t.brand.tagline}`,
   ];
 
   return (
@@ -98,8 +117,8 @@ export function DashboardPage() {
       className="flex flex-col gap-8 sm:gap-10"
     >
       {/* Kinetic Live Odisha Pulse Ticker */}
-      <div className="relative left-1/2 w-screen -translate-x-1/2 -mt-6 sm:-mt-8 overflow-hidden bg-[#172554] dark:bg-ivory-muted text-white border-b border-white/10 ticker-wrap">
-        <div className="ticker-track py-2 gap-8 font-mono text-[11px] font-semibold tracking-wider uppercase">
+      <div className="relative left-1/2 w-screen -translate-x-1/2 -mt-6 sm:-mt-8 overflow-hidden bg-[#172554] dark:bg-ivory-muted text-white dark:text-charcoal border-b border-white/10 dark:border-ivory-border ticker-wrap">
+        <div className="ticker-track py-2.5 gap-8 text-[11px] font-semibold tracking-[0.1em] uppercase">
           {[...tickerItems, ...tickerItems].map((text, idx) => (
             <span key={idx} className="inline-flex items-center gap-2 px-4">
               {text}
@@ -114,7 +133,7 @@ export function DashboardPage() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2 border-b border-ivory-border pb-2.5 text-xs sm:text-sm">
               <span className="font-mono font-semibold text-forest uppercase tracking-wide">
-                {districtName} DISTRICT
+                {districtName} {t.briefing.districtSuffix}
               </span>
               <span className="text-muted">•</span>
               <span className="font-semibold text-muted">
@@ -142,7 +161,7 @@ export function DashboardPage() {
               <span className="font-odia font-semibold text-charcoal">
                 {t.brand.name}
               </span>{" "}
-              — {t.brand.tagline}
+              • {t.brand.tagline}
             </p>
           </div>
 
@@ -151,7 +170,7 @@ export function DashboardPage() {
               to="/calendar"
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white dark:text-[#0B1933] hover:opacity-95 transition-opacity"
             >
-              <span>Open Odia Calendar</span>
+              <span>{t.briefing.openCalendarBtn}</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
@@ -159,7 +178,7 @@ export function DashboardPage() {
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-ivory-card border border-ivory-border px-5 py-3 text-sm font-semibold text-charcoal hover:border-forest/50 transition-colors"
             >
               <Phone className="h-4 w-4 text-terracotta" />
-              <span>Emergency 112 / 108</span>
+              <span>{t.briefing.emergencyBtn}</span>
             </Link>
           </div>
         </div>
@@ -175,34 +194,20 @@ export function DashboardPage() {
             className="absolute inset-0 h-full w-full object-cover"
           />
           <div className="absolute inset-0 hero-indigo-grad opacity-80" />
-          <svg
+          <Compass
             className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 text-white/15 chakra-spin"
-            viewBox="0 0 100 100"
-            fill="none"
+            strokeWidth={0.85}
             aria-hidden="true"
-          >
-            <circle
-              cx="50"
-              cy="50"
-              r="46"
-              stroke="currentColor"
-              strokeWidth="1"
-              strokeDasharray="3 3"
-            />
-            <circle cx="50" cy="50" r="32" stroke="currentColor" strokeWidth="1" />
-            <path
-              d="M50 4V96M4 50H96M17.5 17.5L82.5 82.5M82.5 17.5L17.5 82.5"
-              stroke="currentColor"
-              strokeWidth="0.75"
-            />
-          </svg>
+          />
 
           <div className="relative z-10 flex items-center justify-between gap-2">
             <span className="rounded-full bg-white/15 border border-white/25 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider">
               {districtName}
             </span>
             <span className="font-mono text-xs sm:text-sm text-white/90">
-              {panjika.shaka_year} Saka • {panjika.odia_sal} Sal
+              {lang === "od"
+                ? `${panjika.shaka_year} ଶକାବ୍ଦ • ${panjika.odia_sal} ସାଲ`
+                : `${panjika.shaka_year} Saka • ${panjika.odia_sal} Sal`}
             </span>
           </div>
 
@@ -211,7 +216,7 @@ export function DashboardPage() {
             className="relative z-10 rounded-2xl bg-black/40 hover:bg-black/50 transition-colors border border-white/20 p-4 flex flex-col gap-1"
           >
             <span className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
-              {t.briefing.todaysPanjika} • ଆଜିର ପାଞ୍ଜି
+              {t.briefing.todaysPanjika}
             </span>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-display text-xl sm:text-2xl font-bold text-white">
@@ -241,7 +246,7 @@ export function DashboardPage() {
                 <AlertTriangle className="h-6 w-6 text-[#78350F] dark:text-saffron shrink-0 mt-0.5" />
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#78350F] dark:text-[#FDE68A]">
-                    IMD COASTAL WEATHER ALERT
+                    {t.briefing.weatherAlertLabel}
                   </span>
                   <h2 className="text-base sm:text-lg font-bold text-[#78350F] dark:text-[#FDE68A] mt-0.5">
                     {pick(alert.title)}
@@ -255,7 +260,7 @@ export function DashboardPage() {
                 to="/weather"
                 className="shrink-0 inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#78350F] dark:bg-saffron px-4 py-2 text-xs font-semibold text-white dark:text-[#2B1B03] hover:opacity-90 transition-opacity"
               >
-                View Weather Radar
+                {t.briefing.viewWeatherRadar}
               </Link>
             </div>
           ))}
@@ -271,14 +276,14 @@ export function DashboardPage() {
                 {t.briefing.todaysPanjika}
               </span>
               <h2 className="font-display text-2xl font-bold text-charcoal mt-0.5">
-                Sacred Almanac &amp; Solar Timings
+                {t.briefing.sacredAlmanac}
               </h2>
             </div>
             <Link
               to="/calendar"
               className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-forest hover:underline"
             >
-              <span>Full Calendar</span>
+              <span>{t.briefing.fullCalendar}</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -291,9 +296,11 @@ export function DashboardPage() {
               <p className="text-sm sm:text-base font-bold text-charcoal mt-1">
                 {pick(panjika.tithi)}
               </p>
-              <p className="font-odia text-xs text-muted mt-0.5">
-                {lang === "en" ? panjika.tithi.od : panjika.tithi.en}
-              </p>
+              {lang === "en" && (
+                <p className="font-odia text-xs text-muted mt-0.5">
+                  {panjika.tithi.od}
+                </p>
+              )}
             </div>
             <div className="p-4 border-b sm:border-b-0 sm:border-r border-ivory-border">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
@@ -302,9 +309,11 @@ export function DashboardPage() {
               <p className="text-sm sm:text-base font-bold text-charcoal mt-1">
                 {pick(panjika.nakshatra)}
               </p>
-              <p className="font-odia text-xs text-muted mt-0.5">
-                {lang === "en" ? panjika.nakshatra.od : panjika.nakshatra.en}
-              </p>
+              {lang === "en" && (
+                <p className="font-odia text-xs text-muted mt-0.5">
+                  {panjika.nakshatra.od}
+                </p>
+              )}
             </div>
             <div className="p-4 border-r border-ivory-border">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
@@ -313,9 +322,11 @@ export function DashboardPage() {
               <p className="text-sm sm:text-base font-bold text-charcoal mt-1">
                 {pick(panjika.yoga)}
               </p>
-              <p className="font-odia text-xs text-muted mt-0.5">
-                {lang === "en" ? panjika.yoga.od : panjika.yoga.en}
-              </p>
+              {lang === "en" && (
+                <p className="font-odia text-xs text-muted mt-0.5">
+                  {panjika.yoga.od}
+                </p>
+              )}
             </div>
             <div className="p-4">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
@@ -324,9 +335,11 @@ export function DashboardPage() {
               <p className="text-sm sm:text-base font-bold text-charcoal mt-1">
                 {pick(panjika.karana)}
               </p>
-              <p className="font-odia text-xs text-muted mt-0.5">
-                {lang === "en" ? panjika.karana.od : panjika.karana.en}
-              </p>
+              {lang === "en" && (
+                <p className="font-odia text-xs text-muted mt-0.5">
+                  {panjika.karana.od}
+                </p>
+              )}
             </div>
           </div>
 
@@ -337,55 +350,95 @@ export function DashboardPage() {
                 : `${pick(panjika.paksha)} • ${pick(panjika.odia_date.lunar_month)}`}
             </span>
             <span className="text-muted">
-              {t.common.sunrise} {panjika.sunrise_ist} IST • {t.common.sunset}{" "}
-              {panjika.sunset_ist} IST
+              {t.common.sunrise} {panjika.sunrise_ist} • {t.common.sunset}{" "}
+              {panjika.sunset_ist}
             </span>
           </div>
         </section>
 
         {/* Local Weather Card */}
-        <article className="lg:col-span-5 min-w-0 rounded-3xl weather-grad border border-ivory-border overflow-hidden flex flex-col justify-between">
+        <article
+          className={`lg:col-span-5 min-w-0 rounded-3xl border border-ivory-border overflow-hidden flex flex-col justify-between ${
+            weatherVisual.isNight ? "weather-grad-night text-white" : "weather-grad"
+          }`}
+        >
           <div className="p-5 sm:p-6 flex items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <span
+                  className={`text-[11px] font-semibold uppercase tracking-wider ${
+                    weatherVisual.isNight ? "text-white/75" : "text-muted"
+                  }`}
+                >
                   {districtName}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-ivory-card/85 border border-ivory-border text-[11px] font-semibold text-charcoal">
-                  {weather.is_fallback ? "Est." : "Live Feed"}
+                <span
+                  className={`px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${
+                    weatherVisual.isNight
+                      ? "bg-white/15 border-white/25 text-white"
+                      : "bg-ivory-card/90 border-ivory-border text-charcoal"
+                  }`}
+                >
+                  {weather.is_fallback
+                    ? t.briefing.estimated
+                    : t.briefing.liveFeed}
                 </span>
               </div>
               <div className="flex items-baseline gap-3 mt-2">
-                <span className="font-display text-[32px] sm:text-[44px] font-bold tabular-nums leading-none text-charcoal">
+                <span
+                  className={`font-display text-[36px] sm:text-[46px] font-semibold tabular-nums leading-none ${
+                    weatherVisual.isNight ? "text-white" : "text-charcoal"
+                  }`}
+                >
                   {Math.round(weather.temperature_c)}°C
                 </span>
-                <span className="text-sm sm:text-base font-bold text-muted">
+                <span
+                  className={`text-sm sm:text-base font-semibold ${
+                    weatherVisual.isNight ? "text-white/85" : "text-muted"
+                  }`}
+                >
                   {pick(weather.condition)}
                 </span>
               </div>
             </div>
-            <Sun className="h-9 w-9 sm:h-10 sm:w-10 text-saffron shrink-0" strokeWidth={1.75} />
+            <WeatherIcon
+              className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 ${weatherVisual.iconClass}`}
+              strokeWidth={1.75}
+            />
           </div>
 
-          <div className="relative h-28 w-full bg-[#172554]">
+          <div className="relative h-28 w-full bg-[#0F172A]">
             <img
-              src="/images/briefing/chilika-boat.jpg"
-              alt="Chilika Lake traditional wooden boat at twilight"
+              src={weatherVisual.image}
+              alt={weatherVisual.alt}
               onError={(e) => {
                 e.currentTarget.style.display = "none";
               }}
-              className="h-full w-full object-cover"
+              className={`h-full w-full object-cover ${
+                weatherVisual.isNight ? "brightness-75 contrast-110" : ""
+              }`}
             />
-            <div className="absolute inset-0 bg-black/45 flex items-center justify-between gap-2 px-4 sm:px-6 text-white">
-              <div className="flex items-center gap-3 sm:gap-5 font-mono text-xs sm:text-sm min-w-0">
-                <span>Rain {weather.rain_probability}%</span>
-                <span>Humidity {weather.humidity_percent}%</span>
+            <div
+              className={`absolute inset-0 flex items-center justify-between gap-2 px-4 sm:px-6 text-white ${
+                weatherVisual.isNight
+                  ? "bg-gradient-to-t from-[#090D16]/85 via-[#0F172A]/60 to-[#0F172A]/35"
+                  : "bg-black/45"
+              }`}
+            >
+              <div className="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm font-medium tabular-nums min-w-0">
+                <span>
+                  {t.briefing.rain} {weather.rain_probability}%
+                </span>
+                <span>
+                  {t.briefing.humidity} {weather.humidity_percent}%
+                </span>
               </div>
               <Link
                 to="/weather"
-                className="shrink-0 inline-flex min-h-[36px] items-center rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-white/90 transition-colors"
+                className="shrink-0 inline-flex min-h-[36px] items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-white/90 transition-colors"
               >
-                Details →
+                <span>{t.briefing.details}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
@@ -401,38 +454,34 @@ export function DashboardPage() {
                 {t.briefing.odishaHeadlines}
               </span>
               <h2 className="font-display text-2xl font-bold text-charcoal mt-0.5">
-                Morning Dispatches
+                {t.briefing.morningDispatches}
               </h2>
             </div>
             <Link
               to="/news"
-              className="text-xs sm:text-sm font-semibold text-forest hover:underline"
+              className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-forest hover:underline"
             >
-              All News →
+              <span>{t.briefing.allNews}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
           <div className="divide-y divide-ivory-border border-y border-ivory-border">
-            {headlines.map((article, idx) => (
+            {headlines.map((article) => (
               <a
                 key={article.id}
                 href={article.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group py-4 flex items-start justify-between gap-4 hover:bg-ivory-muted/40 px-1 -mx-1 rounded-xl transition-colors"
+                className="group py-4 flex items-start justify-between gap-4 hover:bg-ivory-muted/40 px-2 -mx-2 rounded-xl transition-colors"
               >
-                <div className="flex gap-4 min-w-0">
-                  <span className="font-mono text-sm font-semibold text-forest pt-0.5 shrink-0">
-                    {String(idx + 1).padStart(2, "0")}
+                <div className="min-w-0">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-forest/90 block">
+                    {pick(article.category_label)} • {article.source_name}
                   </span>
-                  <div className="min-w-0">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted block">
-                      {pick(article.category_label)} • {article.source_name}
-                    </span>
-                    <h3 className="text-base font-bold text-charcoal group-hover:text-forest transition-colors mt-0.5 leading-snug">
-                      {article.title}
-                    </h3>
-                  </div>
+                  <h3 className="text-base font-bold text-charcoal group-hover:text-forest transition-colors mt-1 leading-snug">
+                    {article.title}
+                  </h3>
                 </div>
                 <ArrowUpRight className="h-4 w-4 text-muted group-hover:text-forest shrink-0 mt-1 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
@@ -443,9 +492,12 @@ export function DashboardPage() {
           <div className="rounded-3xl p-6 bg-ivory-muted border border-ivory-border flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="px-3 py-1 rounded-full bg-forest-soft text-forest text-[11px] font-semibold uppercase tracking-wider">
-                {t.briefing.culturalHighlight} • {cultural_highlight.topic}
+                {t.briefing.culturalHighlight}
+                {lang === "en" ? ` • ${cultural_highlight.topic}` : ""}
               </span>
-              <span className="font-mono text-xs text-muted">Odisha Heritage</span>
+              <span className="font-mono text-xs text-muted">
+                {t.briefing.odishaHeritage}
+              </span>
             </div>
             <h3 className="font-display text-xl font-bold text-charcoal">
               {pick(cultural_highlight.title)}
@@ -476,7 +528,7 @@ export function DashboardPage() {
                 {pick(next_observance.name)}
               </h3>
               <p className="font-odia text-sm text-white/90">
-                {lang === "en" ? next_observance.name.od : next_observance.name.en} •{" "}
+                {lang === "en" ? `${next_observance.name.od} • ` : ""}
                 {next_observance.event_date}
               </p>
               {next_observance.tithi_window && (
@@ -486,9 +538,10 @@ export function DashboardPage() {
               )}
               <Link
                 to={`/festivals/${next_observance.slug}`}
-                className="mt-2 self-start inline-flex min-h-[40px] items-center rounded-full bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-[#0F172A] hover:bg-white/90 transition-colors"
+                className="mt-2 self-start inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-[#0F172A] hover:bg-white/90 transition-colors"
               >
-                View Observance Guide →
+                <span>{t.briefing.viewObservanceGuide}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           )}
@@ -500,9 +553,10 @@ export function DashboardPage() {
               </span>
               <Link
                 to="/festivals"
-                className="text-xs font-semibold text-forest hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-forest hover:underline"
               >
-                All Festivals →
+                <span>{t.briefing.allFestivals}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             <div className="divide-y divide-ivory-border">

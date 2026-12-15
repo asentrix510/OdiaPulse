@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { AlertTriangle, CloudSun } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
 import { api } from "../../services/api.ts";
 import type { WeatherResponse } from "../../types/api.ts";
+import { getWeatherVisual } from "../../utils/weatherVisual.ts";
 import { Card } from "../../components/ui/Card.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 
 export function WeatherPage() {
-  const { t, pick } = useLanguage();
+  const { lang, t, pick } = useLanguage();
   const { districtSlug } = useLocality();
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,7 +26,7 @@ export function WeatherPage() {
         if (active) setWeather(res);
       })
       .catch(() => {
-        if (active) setError("Could not load weather forecast. Ensure backend is running.");
+        if (active) setError(t.weather.loadError);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -33,7 +34,7 @@ export function WeatherPage() {
     return () => {
       active = false;
     };
-  }, [districtSlug]);
+  }, [districtSlug, t.weather.loadError]);
 
   if (loading) {
     return <PageSkeleton cards={4} />;
@@ -42,7 +43,7 @@ export function WeatherPage() {
   if (error || !weather) {
     return (
       <Card accent="terracotta">
-        <p className="text-sm text-terracotta">{error ?? "Unavailable"}</p>
+        <p className="text-sm text-terracotta">{error ?? t.briefing.unavailable}</p>
       </Card>
     );
   }
@@ -62,6 +63,13 @@ export function WeatherPage() {
       ? hourly.filter((_, idx) => idx % Math.ceil(hourly.length / 8) === 0).slice(0, 8)
       : hourly;
 
+  const weatherVisual = getWeatherVisual(
+    current.condition.en,
+    current.rain_probability,
+    { sunrise: current.sunrise, sunset: current.sunset }
+  );
+  const WeatherIcon = weatherVisual.Icon;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -73,20 +81,20 @@ export function WeatherPage() {
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-ivory-border pb-4">
         <div className="min-w-0 space-y-1">
           <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-forest">
-            <CloudSun className="h-3.5 w-3.5 text-saffron" aria-hidden="true" />
-            <span>WEATHER &amp; AQI • ପାଣିପାଗ</span>
+            <WeatherIcon className={`h-3.5 w-3.5 ${weatherVisual.iconClass}`} aria-hidden="true" />
+            <span>{t.weather.eyebrow}</span>
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-charcoal tracking-tight">
-            {t.nav.weather} — {pick(weather.district_name)}
+            {t.nav.weather}: {pick(weather.district_name)}
           </h1>
           <p className="text-xs text-muted">
-            Source: {weather.source} • Last updated:{" "}
-            {new Date(weather.updated_at).toLocaleTimeString()}
+            {t.weather.sourceLabel}: {weather.source} • {t.weather.updatedLabel}:{" "}
+            {new Date(weather.updated_at).toLocaleTimeString(lang === "od" ? "or-IN" : "en-IN")}
           </p>
         </div>
 
         <span className="px-3.5 py-1.5 rounded-full bg-ivory-muted border border-ivory-border font-label text-xs font-medium text-charcoal shrink-0">
-          {weather.is_fallback ? "Estimated Offline Fallback" : "Live Station Feed"}
+          {weather.is_fallback ? t.weather.fallbackBadge : t.weather.liveBadge}
         </span>
       </header>
 
@@ -146,46 +154,103 @@ export function WeatherPage() {
 
       {/* Current Weather (7 Cols) + Air Quality (5 Cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <section className="lg:col-span-7 rounded-3xl weather-grad border border-ivory-border p-6 flex flex-col justify-between gap-6">
+        <section
+          className={`lg:col-span-7 rounded-3xl border border-ivory-border p-6 flex flex-col justify-between gap-6 ${
+            weatherVisual.isNight ? "weather-grad-night text-white" : "weather-grad"
+          }`}
+        >
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1.5">
-              <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-charcoal/75">
-                CURRENT CONDITIONS
+              <span
+                className={`font-label text-[11px] font-semibold uppercase tracking-wider ${
+                  weatherVisual.isNight ? "text-white/75" : "text-charcoal/75"
+                }`}
+              >
+                {t.weather.currentConditions}
               </span>
               <div className="flex items-baseline gap-3">
-                <span className="font-display text-5xl sm:text-6xl font-bold tabular-nums text-charcoal leading-none">
+                <span
+                  className={`font-display text-5xl sm:text-6xl font-bold tabular-nums leading-none ${
+                    weatherVisual.isNight ? "text-white" : "text-charcoal"
+                  }`}
+                >
                   {Math.round(current.temperature_c)}°C
                 </span>
-                <span className="font-title text-lg font-bold text-charcoal">
+                <span
+                  className={`font-title text-lg font-bold ${
+                    weatherVisual.isNight ? "text-white" : "text-charcoal"
+                  }`}
+                >
                   {pick(current.condition)}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-charcoal/75">
-                Feels like {Math.round(current.feels_like_c)}°C • Sunrise{" "}
-                {current.sunrise ?? "—"} • Sunset {current.sunset ?? "—"}
+              <p
+                className={`text-xs sm:text-sm ${
+                  weatherVisual.isNight ? "text-white/75" : "text-charcoal/75"
+                }`}
+              >
+                {t.weather.feelsLike} {Math.round(current.feels_like_c)}°C • {t.common.sunrise}{" "}
+                {current.sunrise ?? "--"} • {t.common.sunset} {current.sunset ?? "--"}
               </p>
             </div>
-            <CloudSun className="h-12 w-12 text-saffron shrink-0" aria-hidden="true" />
+            <WeatherIcon
+              className={`h-12 w-12 shrink-0 ${weatherVisual.iconClass}`}
+              aria-hidden="true"
+            />
           </div>
 
-          <div className="grid grid-cols-3 gap-3 pt-4 border-t border-ivory-border/70 font-mono text-sm">
+          <div
+            className={`grid grid-cols-3 gap-3 pt-4 border-t font-mono text-sm ${
+              weatherVisual.isNight ? "border-white/15" : "border-ivory-border/70"
+            }`}
+          >
             <div>
-              <span className="font-label text-[11px] font-semibold uppercase tracking-wider block text-charcoal/70">
-                RAIN PROB.
+              <span
+                className={`font-label text-[11px] font-semibold uppercase tracking-wider block ${
+                  weatherVisual.isNight ? "text-white/70" : "text-charcoal/70"
+                }`}
+              >
+                {t.weather.rainProb}
               </span>
-              <span className="font-semibold text-charcoal">{current.rain_probability}%</span>
+              <span
+                className={`font-semibold ${
+                  weatherVisual.isNight ? "text-white" : "text-charcoal"
+                }`}
+              >
+                {current.rain_probability}%
+              </span>
             </div>
             <div>
-              <span className="font-label text-[11px] font-semibold uppercase tracking-wider block text-charcoal/70">
-                HUMIDITY
+              <span
+                className={`font-label text-[11px] font-semibold uppercase tracking-wider block ${
+                  weatherVisual.isNight ? "text-white/70" : "text-charcoal/70"
+                }`}
+              >
+                {t.weather.humidityLabel}
               </span>
-              <span className="font-semibold text-charcoal">{current.humidity_percent}%</span>
+              <span
+                className={`font-semibold ${
+                  weatherVisual.isNight ? "text-white" : "text-charcoal"
+                }`}
+              >
+                {current.humidity_percent}%
+              </span>
             </div>
             <div>
-              <span className="font-label text-[11px] font-semibold uppercase tracking-wider block text-charcoal/70">
-                WIND SPEED
+              <span
+                className={`font-label text-[11px] font-semibold uppercase tracking-wider block ${
+                  weatherVisual.isNight ? "text-white/70" : "text-charcoal/70"
+                }`}
+              >
+                {t.weather.windSpeed}
               </span>
-              <span className="font-semibold text-charcoal">{current.wind_speed_kmh} km/h</span>
+              <span
+                className={`font-semibold ${
+                  weatherVisual.isNight ? "text-white" : "text-charcoal"
+                }`}
+              >
+                {current.wind_speed_kmh} {lang === "od" ? "କିମି/ଘ" : "km/h"}
+              </span>
             </div>
           </div>
         </section>
@@ -194,7 +259,7 @@ export function WeatherPage() {
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-muted">
-                AIR QUALITY (US AQI)
+                {t.weather.airQualityTitle}
               </span>
               {air_quality && (
                 <span className="px-3 py-1 rounded-full bg-[#D1FAE5] text-[#064E3B] dark:bg-[#0B3B2E] dark:text-[#A7F3D0] font-label text-xs font-semibold">
@@ -205,14 +270,14 @@ export function WeatherPage() {
 
             <div className="flex items-baseline gap-3">
               <span className="font-display text-5xl font-bold tabular-nums text-charcoal leading-none">
-                {air_quality?.us_aqi ?? "—"}
+                {air_quality?.us_aqi ?? "--"}
               </span>
               <span className="text-xs sm:text-sm text-muted">
                 {aqiVal <= 50
-                  ? "Clean fresh air"
+                  ? t.weather.cleanAir
                   : aqiVal <= 100
-                  ? "Acceptable outdoor air quality"
-                  : "Moderate haze — limit prolonged exertion"}
+                  ? t.weather.acceptableAir
+                  : t.weather.moderateHaze}
               </span>
             </div>
 
@@ -225,9 +290,9 @@ export function WeatherPage() {
                   />
                 </div>
                 <div className="flex justify-between font-mono text-[10px] text-muted">
-                  <span>Good</span>
-                  <span>Moderate</span>
-                  <span>Poor</span>
+                  <span>{t.weather.good}</span>
+                  <span>{t.weather.moderate}</span>
+                  <span>{t.weather.poor}</span>
                 </div>
               </div>
             )}
@@ -241,7 +306,7 @@ export function WeatherPage() {
               <span className="font-semibold text-charcoal">
                 {air_quality?.pm2_5 !== null && air_quality?.pm2_5 !== undefined
                   ? `${air_quality.pm2_5} µg/m³`
-                  : "—"}
+                  : "--"}
               </span>
             </div>
             <div>
@@ -251,7 +316,7 @@ export function WeatherPage() {
               <span className="font-semibold text-charcoal">
                 {air_quality?.pm10 !== null && air_quality?.pm10 !== undefined
                   ? `${air_quality.pm10} µg/m³`
-                  : "—"}
+                  : "--"}
               </span>
             </div>
           </div>
@@ -261,7 +326,9 @@ export function WeatherPage() {
       {/* Next 24 Hours Forecast (8-column grid on desktop) */}
       {hourlyDisplay.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-display text-xl font-bold text-charcoal">Next 24 Hours</h2>
+          <h2 className="font-display text-xl font-bold text-charcoal">
+            {t.weather.next24Hours}
+          </h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
             {hourlyDisplay.map((h) => (
               <div
@@ -275,7 +342,7 @@ export function WeatherPage() {
                   {Math.round(h.temperature_c)}°
                 </span>
                 <span className="font-label text-[11px] font-semibold text-forest">
-                  {h.rain_probability}% rain
+                  {h.rain_probability}% {t.weather.rainWord}
                 </span>
               </div>
             ))}
@@ -286,7 +353,9 @@ export function WeatherPage() {
       {/* 7-Day Forecast Table with Range Bars */}
       {daily.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-display text-xl font-bold text-charcoal">7-Day Forecast</h2>
+          <h2 className="font-display text-xl font-bold text-charcoal">
+            {t.weather.sevenDayForecast}
+          </h2>
           <div className="rounded-3xl border border-ivory-border bg-ivory-card divide-y divide-ivory-border overflow-hidden">
             {daily.map((d) => {
               const leftPct = Math.round(((d.temp_min_c - weekMin) / weekSpan) * 100);
@@ -302,10 +371,10 @@ export function WeatherPage() {
                   <span className="font-title font-bold text-charcoal">{d.date}</span>
                   <span className="text-muted truncate">{pick(d.condition)}</span>
                   <span className="font-mono text-xs text-forest sm:text-right">
-                    {d.rain_probability}% rain
+                    {d.rain_probability}% {t.weather.rainWord}
                   </span>
                   <span className="font-mono text-xs text-muted sm:text-right">
-                    {d.precipitation_mm} mm
+                    {d.precipitation_mm} {lang === "od" ? "ମିମି" : "mm"}
                   </span>
                   <div className="col-span-2 sm:col-span-1 flex items-center gap-2 justify-end">
                     <span className="font-mono text-xs text-muted tabular-nums">
