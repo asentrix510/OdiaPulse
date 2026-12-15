@@ -1,20 +1,11 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import {
-  AlertTriangle,
-  CloudRain,
-  CloudSun,
-  Droplets,
-  Sunrise,
-  Wind,
-} from "lucide-react";
+import { AlertTriangle, CloudSun } from "lucide-react";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
 import { api } from "../../services/api.ts";
 import type { WeatherResponse } from "../../types/api.ts";
-import { Badge } from "../../components/ui/Badge.tsx";
 import { Card } from "../../components/ui/Card.tsx";
-import { PageHeader } from "../../components/ui/PageHeader.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 
 export function WeatherPage() {
@@ -66,6 +57,11 @@ export function WeatherPage() {
     daily.length > 0 ? Math.max(...daily.map((d) => d.temp_max_c)) : 40;
   const weekSpan = Math.max(1, weekMax - weekMin);
 
+  const hourlyDisplay =
+    hourly.length > 8
+      ? hourly.filter((_, idx) => idx % Math.ceil(hourly.length / 8) === 0).slice(0, 8)
+      : hourly;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -73,124 +69,162 @@ export function WeatherPage() {
       transition={{ duration: 0.25 }}
       className="space-y-6"
     >
-      <PageHeader
-        icon={<CloudSun className="h-5 w-5 text-saffron" />}
-        title={`${t.nav.weather} — ${pick(weather.district_name)}`}
-        subtitle={`Source: ${weather.source} • Updated ${new Date(weather.updated_at).toLocaleTimeString()}`}
-        badge={
-          weather.is_fallback ? (
-            <Badge variant="saffron">Estimated Offline Fallback</Badge>
-          ) : undefined
-        }
-      />
+      {/* Stitch Editorial Header */}
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-ivory-border pb-4">
+        <div className="min-w-0 space-y-1">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-forest">
+            <CloudSun className="h-3.5 w-3.5 text-saffron" aria-hidden="true" />
+            <span>WEATHER &amp; AQI • ପାଣିପାଗ</span>
+          </span>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-charcoal tracking-tight">
+            {t.nav.weather} — {pick(weather.district_name)}
+          </h1>
+          <p className="text-xs text-muted">
+            Source: {weather.source} • Last updated:{" "}
+            {new Date(weather.updated_at).toLocaleTimeString()}
+          </p>
+        </div>
+
+        <span className="px-3.5 py-1.5 rounded-full bg-ivory-muted border border-ivory-border font-label text-xs font-medium text-charcoal shrink-0">
+          {weather.is_fallback ? "Estimated Offline Fallback" : "Live Station Feed"}
+        </span>
+      </header>
 
       {/* Disaster / Severe Weather Alerts */}
       {alerts.length > 0 && (
         <section className="space-y-2.5" aria-label="Weather alerts">
-          {alerts.map((al, idx) => (
-            <div
-              key={`${al.alert_type}-${idx}`}
-              className={`rounded-3xl border p-4 flex items-start gap-3 shadow-xs ${
-                al.severity === "warning"
-                  ? "border-terracotta bg-terracotta-soft"
-                  : "border-saffron bg-saffron-soft"
-              }`}
-            >
-              <AlertTriangle
-                className={`h-5 w-5 shrink-0 mt-0.5 ${
-                  al.severity === "warning" ? "text-terracotta" : "text-[#8C5B10]"
+          {alerts.map((al, idx) => {
+            const isWarn = al.severity === "warning";
+            return (
+              <div
+                key={`${al.alert_type}-${idx}`}
+                className={`rounded-2xl border p-4 sm:p-5 flex items-start gap-3.5 ${
+                  isWarn
+                    ? "border-terracotta/40 bg-terracotta-soft"
+                    : "border-saffron/40 bg-saffron-soft"
                 }`}
-              />
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-charcoal">{pick(al.title)}</span>
-                  <Badge variant={al.severity === "warning" ? "terracotta" : "saffron"}>
-                    {al.severity.toUpperCase()}
-                  </Badge>
+              >
+                <span
+                  className={`px-2.5 py-0.5 rounded-full font-label text-[11px] font-semibold uppercase shrink-0 mt-0.5 ${
+                    isWarn
+                      ? "bg-terracotta text-white dark:text-[#3B0A14]"
+                      : "bg-[#78350F] text-white dark:bg-saffron dark:text-[#2B1B03]"
+                  }`}
+                >
+                  {al.severity}
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <AlertTriangle
+                      className={`h-4 w-4 shrink-0 ${
+                        isWarn ? "text-terracotta" : "text-[#78350F] dark:text-saffron"
+                      }`}
+                    />
+                    <h2
+                      className={`font-title text-sm sm:text-base font-bold ${
+                        isWarn ? "text-terracotta" : "text-[#78350F] dark:text-[#FDE68A]"
+                      }`}
+                    >
+                      {pick(al.title)}
+                    </h2>
+                  </div>
+                  <p
+                    className={`mt-1 text-xs sm:text-sm leading-relaxed ${
+                      isWarn
+                        ? "text-terracotta/90 dark:text-[#FECDD3]"
+                        : "text-[#78350F]/90 dark:text-[#FDE68A]/90"
+                    }`}
+                  >
+                    {pick(al.description)}
+                  </p>
                 </div>
-                <p className="mt-1 text-xs text-charcoal/90 leading-relaxed">{pick(al.description)}</p>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </section>
       )}
 
-      {/* Atmospheric Hero + Air Quality */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <section className="lg:col-span-2 relative overflow-hidden rounded-3xl border border-saffron/30 bg-gradient-to-br from-saffron-soft via-ivory-card to-ivory-card p-6 space-y-6 shadow-[0_6px_26px_-10px_rgba(224,159,62,0.22)]">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <div className="text-5xl sm:text-6xl font-bold tracking-tight text-charcoal">
-                {Math.round(current.temperature_c)}°C
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-forest text-white px-3 py-1 text-xs font-semibold">
+      {/* Current Weather (7 Cols) + Air Quality (5 Cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <section className="lg:col-span-7 rounded-3xl weather-grad border border-ivory-border p-6 flex flex-col justify-between gap-6">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-1.5">
+              <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-charcoal/75">
+                CURRENT CONDITIONS
+              </span>
+              <div className="flex items-baseline gap-3">
+                <span className="font-display text-5xl sm:text-6xl font-bold tabular-nums text-charcoal leading-none">
+                  {Math.round(current.temperature_c)}°C
+                </span>
+                <span className="font-title text-lg font-bold text-charcoal">
                   {pick(current.condition)}
                 </span>
-                <span className="text-xs text-muted">
-                  Feels like <strong className="text-charcoal">{Math.round(current.feels_like_c)}°C</strong>
-                </span>
               </div>
+              <p className="text-xs sm:text-sm text-charcoal/75">
+                Feels like {Math.round(current.feels_like_c)}°C • Sunrise{" "}
+                {current.sunrise ?? "—"} • Sunset {current.sunset ?? "—"}
+              </p>
             </div>
+            <CloudSun className="h-12 w-12 text-saffron shrink-0" aria-hidden="true" />
+          </div>
 
-            <div className="grid grid-cols-2 gap-2.5 text-xs w-full sm:w-auto">
-              <div className="rounded-2xl bg-ivory-card/90 border border-ivory-border px-3.5 py-2.5 flex items-center gap-2.5">
-                <CloudRain className="h-4 w-4 text-forest shrink-0" />
-                <div>
-                  <div className="text-muted">Rain</div>
-                  <div className="font-bold text-charcoal">{current.rain_probability}%</div>
-                </div>
-              </div>
-              <div className="rounded-2xl bg-ivory-card/90 border border-ivory-border px-3.5 py-2.5 flex items-center gap-2.5">
-                <Droplets className="h-4 w-4 text-forest shrink-0" />
-                <div>
-                  <div className="text-muted">Humidity</div>
-                  <div className="font-bold text-charcoal">{current.humidity_percent}%</div>
-                </div>
-              </div>
-              <div className="rounded-2xl bg-ivory-card/90 border border-ivory-border px-3.5 py-2.5 flex items-center gap-2.5">
-                <Wind className="h-4 w-4 text-terracotta shrink-0" />
-                <div>
-                  <div className="text-muted">Wind</div>
-                  <div className="font-bold text-charcoal">{current.wind_speed_kmh} km/h</div>
-                </div>
-              </div>
-              <div className="rounded-2xl bg-ivory-card/90 border border-ivory-border px-3.5 py-2.5 flex items-center gap-2.5">
-                <Sunrise className="h-4 w-4 text-saffron shrink-0" />
-                <div>
-                  <div className="text-muted">
-                    {t.common.sunrise} / {t.common.sunset}
-                  </div>
-                  <div className="font-bold text-charcoal">
-                    {current.sunrise ?? "—"} / {current.sunset ?? "—"}
-                  </div>
-                </div>
-              </div>
+          <div className="grid grid-cols-3 gap-3 pt-4 border-t border-ivory-border/70 font-mono text-sm">
+            <div>
+              <span className="font-label text-[11px] font-semibold uppercase tracking-wider block text-charcoal/70">
+                RAIN PROB.
+              </span>
+              <span className="font-semibold text-charcoal">{current.rain_probability}%</span>
+            </div>
+            <div>
+              <span className="font-label text-[11px] font-semibold uppercase tracking-wider block text-charcoal/70">
+                HUMIDITY
+              </span>
+              <span className="font-semibold text-charcoal">{current.humidity_percent}%</span>
+            </div>
+            <div>
+              <span className="font-label text-[11px] font-semibold uppercase tracking-wider block text-charcoal/70">
+                WIND SPEED
+              </span>
+              <span className="font-semibold text-charcoal">{current.wind_speed_kmh} km/h</span>
             </div>
           </div>
         </section>
 
-        <Card accent="forest" className="flex flex-col justify-between gap-4">
+        <Card className="lg:col-span-5 p-6 flex flex-col justify-between gap-4">
           <div className="space-y-3">
-            <h2 className="text-sm font-semibold text-muted">Air Quality (US AQI)</h2>
-            <div className="flex items-baseline gap-2.5">
-              <span className="text-4xl font-bold text-charcoal">
-                {air_quality?.us_aqi ?? "—"}
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-muted">
+                AIR QUALITY (US AQI)
               </span>
               {air_quality && (
-                <Badge variant="forest">{pick(air_quality.category)}</Badge>
+                <span className="px-3 py-1 rounded-full bg-[#D1FAE5] text-[#064E3B] dark:bg-[#0B3B2E] dark:text-[#A7F3D0] font-label text-xs font-semibold">
+                  {pick(air_quality.category)}
+                </span>
               )}
             </div>
 
+            <div className="flex items-baseline gap-3">
+              <span className="font-display text-5xl font-bold tabular-nums text-charcoal leading-none">
+                {air_quality?.us_aqi ?? "—"}
+              </span>
+              <span className="text-xs sm:text-sm text-muted">
+                {aqiVal <= 50
+                  ? "Clean fresh air"
+                  : aqiVal <= 100
+                  ? "Acceptable outdoor air quality"
+                  : "Moderate haze — limit prolonged exertion"}
+              </span>
+            </div>
+
             {air_quality?.us_aqi !== null && air_quality?.us_aqi !== undefined && (
-              <div className="space-y-1">
+              <div className="space-y-1 pt-1">
                 <div className="h-2 w-full rounded-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 relative">
                   <span
                     style={{ left: `${aqiPct}%` }}
                     className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full bg-ivory-card border-2 border-charcoal shadow-xs"
                   />
                 </div>
-                <div className="flex justify-between text-[10px] text-muted">
+                <div className="flex justify-between font-mono text-[10px] text-muted">
                   <span>Good</span>
                   <span>Moderate</span>
                   <span>Poor</span>
@@ -199,53 +233,61 @@ export function WeatherPage() {
             )}
           </div>
 
-          <div className="pt-3 border-t border-ivory-border grid grid-cols-2 gap-2.5 text-xs text-muted">
-            <div className="rounded-xl bg-ivory/80 border border-ivory-border p-2.5">
-              <div>PM2.5</div>
-              <strong className="text-charcoal text-sm">
+          <div className="grid grid-cols-2 gap-3 pt-4 border-t border-ivory-border font-mono text-sm">
+            <div>
+              <span className="font-label text-[11px] font-semibold uppercase tracking-wider block text-muted">
+                PM2.5
+              </span>
+              <span className="font-semibold text-charcoal">
                 {air_quality?.pm2_5 !== null && air_quality?.pm2_5 !== undefined
                   ? `${air_quality.pm2_5} µg/m³`
                   : "—"}
-              </strong>
+              </span>
             </div>
-            <div className="rounded-xl bg-ivory/80 border border-ivory-border p-2.5">
-              <div>PM10</div>
-              <strong className="text-charcoal text-sm">
+            <div>
+              <span className="font-label text-[11px] font-semibold uppercase tracking-wider block text-muted">
+                PM10
+              </span>
+              <span className="font-semibold text-charcoal">
                 {air_quality?.pm10 !== null && air_quality?.pm10 !== undefined
                   ? `${air_quality.pm10} µg/m³`
                   : "—"}
-              </strong>
+              </span>
             </div>
           </div>
         </Card>
       </div>
 
-      {/* 24h Hourly Forecast */}
-      {hourly.length > 0 && (
-        <Card className="space-y-3">
-          <h2 className="text-base font-semibold text-charcoal">Next 24 Hours</h2>
-          <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1 snap-x">
-            {hourly.map((h) => (
+      {/* Next 24 Hours Forecast (8-column grid on desktop) */}
+      {hourlyDisplay.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-display text-xl font-bold text-charcoal">Next 24 Hours</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+            {hourlyDisplay.map((h) => (
               <div
                 key={h.time}
-                className="min-w-[84px] snap-start rounded-2xl border border-ivory-border bg-ivory/80 p-3 text-center shrink-0 hover:border-forest/40 transition-colors"
+                className="rounded-2xl border border-ivory-border bg-ivory-card p-3.5 text-center hover:border-forest/40 transition-colors"
               >
-                <div className="text-[11px] font-medium text-muted">{h.time.slice(11, 16)}</div>
-                <div className="text-lg font-bold text-charcoal my-1.5">
+                <span className="font-mono text-xs font-medium text-muted block">
+                  {h.time.slice(11, 16)}
+                </span>
+                <span className="font-title text-lg font-bold text-charcoal tabular-nums block my-1.5">
                   {Math.round(h.temperature_c)}°
-                </div>
-                <div className="text-[11px] text-forest font-semibold">{h.rain_probability}% rain</div>
+                </span>
+                <span className="font-label text-[11px] font-semibold text-forest">
+                  {h.rain_probability}% rain
+                </span>
               </div>
             ))}
           </div>
-        </Card>
+        </section>
       )}
 
-      {/* 7-Day Forecast with Temp Range Bars */}
+      {/* 7-Day Forecast Table with Range Bars */}
       {daily.length > 0 && (
-        <Card className="space-y-3">
-          <h2 className="text-base font-semibold text-charcoal">7-Day Forecast</h2>
-          <div className="divide-y divide-ivory-border">
+        <section className="space-y-3">
+          <h2 className="font-display text-xl font-bold text-charcoal">7-Day Forecast</h2>
+          <div className="rounded-3xl border border-ivory-border bg-ivory-card divide-y divide-ivory-border overflow-hidden">
             {daily.map((d) => {
               const leftPct = Math.round(((d.temp_min_c - weekMin) / weekSpan) * 100);
               const widthPct = Math.max(
@@ -255,24 +297,27 @@ export function WeatherPage() {
               return (
                 <div
                   key={d.date}
-                  className="py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 text-xs sm:text-sm"
+                  className="p-4 grid grid-cols-2 sm:grid-cols-5 items-center gap-2 text-xs sm:text-sm"
                 >
-                  <div className="w-24 sm:w-28 font-semibold text-charcoal shrink-0">{d.date}</div>
-                  <div className="flex-1 min-w-[120px] text-muted truncate">{pick(d.condition)}</div>
-                  <div className="text-xs font-medium text-forest w-24 text-right shrink-0">
-                    {d.rain_probability}% • {d.precipitation_mm}mm
-                  </div>
-                  <div className="flex items-center gap-2.5 w-44 shrink-0 justify-end">
-                    <span className="text-xs text-muted w-7 text-right">
+                  <span className="font-title font-bold text-charcoal">{d.date}</span>
+                  <span className="text-muted truncate">{pick(d.condition)}</span>
+                  <span className="font-mono text-xs text-forest sm:text-right">
+                    {d.rain_probability}% rain
+                  </span>
+                  <span className="font-mono text-xs text-muted sm:text-right">
+                    {d.precipitation_mm} mm
+                  </span>
+                  <div className="col-span-2 sm:col-span-1 flex items-center gap-2 justify-end">
+                    <span className="font-mono text-xs text-muted tabular-nums">
                       {Math.round(d.temp_min_c)}°
                     </span>
-                    <div className="h-1.5 flex-1 rounded-full bg-ivory-muted relative overflow-hidden">
+                    <div className="h-1.5 w-16 rounded-full bg-ivory-muted relative overflow-hidden shrink-0">
                       <div
                         style={{ left: `${leftPct}%`, width: `${Math.min(100 - leftPct, widthPct)}%` }}
                         className="absolute inset-y-0 rounded-full bg-gradient-to-r from-forest to-saffron"
                       />
                     </div>
-                    <span className="text-xs font-bold text-charcoal w-9 text-right">
+                    <span className="font-mono text-xs font-bold text-charcoal tabular-nums">
                       {Math.round(d.temp_max_c)}°C
                     </span>
                   </div>
@@ -280,7 +325,7 @@ export function WeatherPage() {
               );
             })}
           </div>
-        </Card>
+        </section>
       )}
     </motion.div>
   );
