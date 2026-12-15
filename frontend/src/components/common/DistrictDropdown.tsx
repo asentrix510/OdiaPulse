@@ -76,7 +76,7 @@ export function DistrictDropdown() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-ivory-border bg-ivory-card shadow-xl z-50 overflow-hidden">
+        <div className="fixed inset-x-3 top-[4.25rem] sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 w-auto sm:w-80 max-h-[calc(100dvh-5.5rem)] flex flex-col rounded-2xl border border-ivory-border bg-ivory-card shadow-xl z-50 overflow-hidden">
           <div className="p-3 space-y-2.5 border-b border-ivory-border">
             <button
               type="button"
@@ -85,7 +85,7 @@ export function DistrictDropdown() {
                 await detectCurrentLocation();
                 setOpen(false);
               }}
-              className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-forest text-white py-2 px-3 text-xs font-medium hover:bg-forest-dark disabled:opacity-60 transition-colors cursor-pointer"
+              className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-forest text-white dark:text-[#0B1933] py-2 px-3 text-xs font-semibold hover:bg-forest-dark disabled:opacity-60 transition-colors cursor-pointer"
             >
               <Navigation className="h-3.5 w-3.5" />
               <span>{isDetecting ? t.common.detecting : t.common.detectLocation}</span>
@@ -99,7 +99,7 @@ export function DistrictDropdown() {
 
             <div className="grid grid-cols-1 gap-2">
               <select
-                aria-label="Filter by Odisha region"
+                aria-label={lang === "od" ? "ଓଡ଼ିଶାର ଅଞ୍ଚଳ ଅନୁଯାୟୀ ବାଛନ୍ତୁ" : "Filter by Odisha region"}
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
                 className="w-full rounded-xl border border-ivory-border bg-ivory px-2.5 py-1.5 text-xs text-charcoal focus:outline-none focus:border-forest cursor-pointer"
@@ -124,7 +124,7 @@ export function DistrictDropdown() {
             </div>
           </div>
 
-          <div className="max-h-60 overflow-y-auto p-1.5 space-y-0.5" role="listbox">
+          <div className="flex-1 max-h-60 overflow-y-auto p-1.5 space-y-0.5" role="listbox">
             {filtered.map((d) => {
               const active = d.slug === districtSlug;
               return (

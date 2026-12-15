@@ -15,7 +15,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <footer className="hidden lg:block border-t border-ivory-border bg-ivory-card/60 py-4 text-center text-xs text-muted">
-        {t.brand.name} — {t.brand.tagline}
+        {t.brand.name} • {t.brand.tagline}
       </footer>
       <MobileNav />
       <NotificationDrawer open={notifOpen} onClose={() => setNotifOpen(false)} />

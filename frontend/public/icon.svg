@@ -1,15 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#1F513F" />
-  <circle cx="256" cy="256" r="196" fill="none" stroke="#E09F3E" stroke-width="10" opacity="0.7" />
-  <text
-    x="256"
-    y="316"
-    text-anchor="middle"
-    font-family="Noto Sans Oriya, sans-serif"
-    font-size="240"
-    font-weight="700"
-    fill="#FAF7F0"
-  >
-    ଓ
-  </text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="op-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3A8A" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+    <linearGradient id="op-sun" x1="20" y1="14" x2="44" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#op-bg)" />
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#60A5FA" stroke-opacity="0.25" stroke-width="1.5" />
+  <!-- Konark rising sun arc -->
+  <path d="M18 33 A14 14 0 0 1 46 33" fill="url(#op-sun)" />
+  <circle cx="32" cy="14" r="1.8" fill="#FBBF24" />
+  <circle cx="21.5" cy="18.5" r="1.5" fill="#FBBF24" />
+  <circle cx="42.5" cy="18.5" r="1.5" fill="#FBBF24" />
+  <!-- Horizon & civic pulse wave -->
+  <path
+    d="M10 38 H21 L25.5 29 L31.5 47 L37 33 L40.5 38 H54"
+    stroke="#FFFFFF"
+    stroke-width="3.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
 </svg>

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useTheme } from "../../hooks/useTheme.tsx";
+import { BrandMark } from "../common/BrandMark.tsx";
 import { DistrictDropdown } from "../common/DistrictDropdown.tsx";
 import { LanguageToggle } from "../common/LanguageToggle.tsx";
 import { ThemeToggle } from "../common/ThemeToggle.tsx";
@@ -80,10 +81,8 @@ export function Navbar({ onOpenNotifications }: NavbarProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-ivory-border bg-ivory/95 backdrop-blur-sm">
       <div className="mx-auto max-w-7xl px-2.5 sm:px-4 h-16 flex items-center justify-between gap-2">
-        <NavLink to="/" className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 min-w-0">
-          <span className="inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-forest text-white font-display font-bold text-base sm:text-lg shadow-xs">
-            ଓ
-          </span>
+        <NavLink to="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0">
+          <BrandMark className="h-8 w-8 sm:h-9 sm:w-9" />
           <div className="leading-tight min-w-0">
             <div className="font-display text-base sm:text-lg font-bold text-forest tracking-tight truncate">
               {t.brand.name}

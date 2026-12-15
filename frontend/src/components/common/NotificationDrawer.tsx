@@ -89,7 +89,7 @@ export function NotificationDrawer({ open, onClose }: NotificationDrawerProps) {
               <button
                 type="button"
                 onClick={() => void requestAndSubscribe()}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-forest text-white py-2.5 px-4 text-sm font-medium hover:bg-forest-dark transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-forest text-white dark:text-[#0B1933] py-2.5 px-4 text-sm font-semibold hover:bg-forest-dark transition-colors cursor-pointer"
               >
                 <BellRing className="h-4 w-4" />
                 <span>{t.notifications.enableBrowserAlerts}</span>
@@ -128,7 +128,7 @@ export function NotificationDrawer({ open, onClose }: NotificationDrawerProps) {
             {loadingReminders ? (
               <p className="text-xs text-muted">{t.common.loading}</p>
             ) : reminders.length === 0 ? (
-              <p className="text-xs text-muted">No reminders matching selected preferences in next 14 days.</p>
+              <p className="text-xs text-muted">{t.notifications.noReminders}</p>
             ) : (
               <div className="space-y-2.5">
                 {reminders.slice(0, 8).map((r) => (

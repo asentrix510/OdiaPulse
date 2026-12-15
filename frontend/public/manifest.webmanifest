@@ -1,11 +1,11 @@
 {
-  "name": "OdiaPulse — ଓଡ଼ିଆ ପଲ୍ସ",
+  "name": "OdiaPulse | ଓଡ଼ିଆ ପଲ୍ସ",
   "short_name": "OdiaPulse",
   "description": "Your everyday connection to Odisha. Bilingual Odia Panjika, festivals, daily briefing, weather, and regional news.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FAF7F0",
-  "theme_color": "#1F513F",
+  "background_color": "#F7F9FC",
+  "theme_color": "#1E3A8A",
   "orientation": "portrait-primary",
   "icons": [
     {

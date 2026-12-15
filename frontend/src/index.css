@@ -1,7 +1,8 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* OdiaPulse Stitch Editorial Palette (Light Mode) */
+  /* OdiaPulse Editorial Palette (Light Mode) */
   --color-ivory: #F7F9FC;
   --color-ivory-card: #FFFFFF;
   --color-ivory-muted: #EEF2F8;
@@ -20,11 +21,14 @@
   --color-charcoal: #0F172A;
   --color-muted: #475569;
 
-  /* Typography */
-  --font-sans: "Plus Jakarta Sans", "Noto Sans Oriya", system-ui, -apple-system, sans-serif;
-  --font-serif: "Lora", "Noto Sans Oriya", Georgia, serif;
-  --font-odia: "Noto Sans Oriya", "Plus Jakarta Sans", sans-serif;
-  --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, monospace;
+  /* Editorial Typography */
+  --font-sans: "DM Sans", "Noto Sans Oriya", system-ui, -apple-system, sans-serif;
+  --font-serif: "Newsreader", "Noto Sans Oriya", Georgia, serif;
+  --font-display: "Newsreader", "Noto Sans Oriya", Georgia, serif;
+  --font-title: "DM Sans", "Noto Sans Oriya", system-ui, sans-serif;
+  --font-label: "DM Sans", "Noto Sans Oriya", system-ui, sans-serif;
+  --font-odia: "Noto Sans Oriya", "DM Sans", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
@@ -57,7 +61,9 @@
   }
 
   h1, h2, h3, .font-display {
-    font-family: var(--font-serif);
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    letter-spacing: -0.02em;
   }
 }
 
@@ -103,6 +109,14 @@
 
 .dark .weather-grad {
   background: linear-gradient(135deg, #33250B 0%, #1E3A5F 58%, #111827 100%);
+}
+
+.weather-grad-night {
+  background: linear-gradient(135deg, #0F172A 0%, #172554 58%, #1E293B 100%);
+}
+
+.dark .weather-grad-night {
+  background: linear-gradient(135deg, #0B1120 0%, #172554 58%, #111827 100%);
 }
 
 @keyframes spin-slow {
