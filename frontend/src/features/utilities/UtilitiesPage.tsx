@@ -1,25 +1,15 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import {
-  BadgeIndianRupee,
-  Compass,
-  ExternalLink,
-  Landmark,
-  Phone,
-  PhoneCall,
-  Sprout,
-} from "lucide-react";
+import { Compass, ExternalLink, Phone } from "lucide-react";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
 import { api } from "../../services/api.ts";
 import type { UtilityHubOverviewResponse } from "../../types/api.ts";
-import { Badge } from "../../components/ui/Badge.tsx";
 import { Card } from "../../components/ui/Card.tsx";
-import { PageHeader } from "../../components/ui/PageHeader.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 
 export function UtilitiesPage() {
-  const { t, pick } = useLanguage();
+  const { lang, t, pick } = useLanguage();
   const { districtSlug } = useLocality();
   const [data, setData] = useState<UtilityHubOverviewResponse | null>(null);
   const [schemeCat, setSchemeCat] = useState<string>("");
@@ -67,49 +57,70 @@ export function UtilitiesPage() {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
-      className="space-y-6"
+      className="space-y-8"
     >
-      <PageHeader
-        icon={<Compass className="h-5 w-5 text-forest" />}
-        title={t.nav.utilities}
-      />
+      {/* Stitch Editorial Header */}
+      <header className="border-b border-ivory-border pb-4 space-y-1">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-forest">
+          <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>CITIZEN SERVICES • ନାଗରିକ ସେବା</span>
+        </span>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-charcoal tracking-tight">
+          {t.nav.utilities}
+        </h1>
+      </header>
 
-      {/* Emergency Helplines */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-charcoal flex items-center gap-2">
-          <PhoneCall className="h-5 w-5 text-terracotta" />
-          <span>Odisha Emergency & Citizen Helplines</span>
+      {/* Emergency & Citizen Helplines */}
+      <section className="space-y-4">
+        <h2 className="font-display text-xl font-bold text-charcoal">
+          {lang === "od" ? "ଓଡ଼ିଶା ଜରୁରୀକାଳୀନ ଓ ନାଗରିକ ହେଲ୍ପଲାଇନ୍" : "Odisha Emergency & Citizen Helplines"}
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {data.helplines.map((h) => (
-            <Card key={h.number} accent="terracotta" interactive className="flex flex-col justify-between gap-2">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-2xl font-bold tracking-tight text-terracotta">{h.number}</span>
-                  <a
-                    href={`tel:${h.number.split("/")[0].trim()}`}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-terracotta text-white px-3.5 py-1.5 text-xs font-semibold hover:opacity-90 transition-opacity"
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {data.helplines.map((h, idx) => {
+            const isPrimaryEmergency =
+              idx < 2 || ["112", "108", "100", "101"].some((n) => h.number.startsWith(n));
+            return (
+              <Card key={h.number} className="p-5 sm:p-6 flex flex-col justify-between gap-4">
+                <div className="space-y-1.5">
+                  <span
+                    className={`font-display text-3xl sm:text-4xl font-bold tabular-nums leading-none block ${
+                      isPrimaryEmergency ? "text-terracotta" : "text-forest"
+                    }`}
                   >
-                    <Phone className="h-3 w-3" />
-                    Call
-                  </a>
+                    {h.number}
+                  </span>
+                  <h3 className="font-title text-base font-bold text-charcoal">
+                    {pick(h.name)}
+                  </h3>
+                  <p className="text-sm text-muted leading-relaxed">{pick(h.description)}</p>
                 </div>
-                <div className="mt-1.5 text-sm font-semibold text-charcoal">{pick(h.name)}</div>
-                <p className="mt-1 text-xs text-muted leading-relaxed">{pick(h.description)}</p>
-              </div>
-            </Card>
-          ))}
+
+                <a
+                  href={`tel:${h.number.split("/")[0].trim()}`}
+                  className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full font-label text-xs font-semibold hover:opacity-90 transition-opacity ${
+                    isPrimaryEmergency
+                      ? "bg-terracotta text-white dark:text-[#3B0A14]"
+                      : "bg-forest text-white dark:text-[#0B1933]"
+                  }`}
+                >
+                  <Phone className="h-3.5 w-3.5" />
+                  <span>
+                    {lang === "od" ? `କଲ୍ ${h.number}` : `Call ${h.number}`}
+                  </span>
+                </a>
+              </Card>
+            );
+          })}
         </div>
       </section>
 
       {/* Odisha Government Welfare Schemes */}
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-charcoal flex items-center gap-2">
-            <Landmark className="h-5 w-5 text-forest" />
-            <span>Odisha Government Schemes</span>
+          <h2 className="font-display text-xl font-bold text-charcoal">
+            {lang === "od" ? "ଓଡ଼ିଶା ସରକାରୀ କଲ୍ୟାଣ ଯୋଜନା" : "Odisha Government Welfare Schemes"}
           </h2>
-          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
             {[
               ["", "All"],
               ["women_welfare", "Women Welfare"],
@@ -120,10 +131,10 @@ export function UtilitiesPage() {
                 key={key}
                 type="button"
                 onClick={() => setSchemeCat(key)}
-                className={`shrink-0 min-h-[36px] rounded-full px-3.5 py-1 text-xs font-semibold border transition-colors cursor-pointer ${
+                className={`shrink-0 min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
                   schemeCat === key
-                    ? "bg-forest text-white border-forest shadow-xs"
-                    : "bg-ivory-card text-charcoal border-ivory-border hover:bg-ivory-muted"
+                    ? "bg-forest text-white dark:text-[#0B1933] border-forest"
+                    : "bg-ivory-muted/90 text-charcoal border-ivory-border hover:bg-ivory-card"
                 }`}
               >
                 {label}
@@ -132,25 +143,27 @@ export function UtilitiesPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {filteredSchemes.map((s) => (
-            <Card key={s.slug} accent="forest" interactive className="flex flex-col justify-between gap-3">
+            <Card key={s.slug} className="p-5 sm:p-6 flex flex-col justify-between gap-4">
               <div className="space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-base font-bold text-charcoal">{pick(s.name)}</h3>
-                  <Badge variant="forest">{s.category.replace("_", " ")}</Badge>
-                </div>
-                <div className="text-xs text-muted">{pick(s.department)}</div>
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-forest-soft text-forest font-label text-[11px] font-semibold capitalize">
+                  {s.category.replace(/_/g, " ")}
+                </span>
+                <h3 className="font-display text-lg font-bold text-charcoal leading-snug">
+                  {pick(s.name)}
+                </h3>
+                <p className="font-label text-xs text-muted">{pick(s.department)}</p>
                 <p className="text-sm text-charcoal/90 leading-relaxed">{pick(s.summary)}</p>
-                <div className="rounded-2xl bg-ivory/90 border border-ivory-border p-3 text-xs space-y-1.5">
-                  <div>
+                <div className="pt-2 space-y-1 text-xs sm:text-sm">
+                  <p>
                     <strong className="text-charcoal">Eligibility:</strong>{" "}
                     <span className="text-muted">{pick(s.eligibility)}</span>
-                  </div>
-                  <div>
+                  </p>
+                  <p>
                     <strong className="text-charcoal">Benefit:</strong>{" "}
                     <span className="text-forest font-semibold">{pick(s.benefit)}</span>
-                  </div>
+                  </p>
                 </div>
               </div>
 
@@ -158,9 +171,9 @@ export function UtilitiesPage() {
                 href={s.official_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full bg-forest-soft px-3.5 py-1.5 text-xs font-semibold text-forest hover:bg-forest hover:text-white transition-colors w-fit"
+                className="self-start inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-forest text-white dark:text-[#0B1933] font-label text-xs font-semibold hover:opacity-90 transition-opacity"
               >
-                <span>Official Portal</span>
+                <span>{lang === "od" ? "ଅଫିସିଆଲ୍ ପୋର୍ଟାଲ୍" : "Official Portal"}</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </Card>
@@ -168,57 +181,69 @@ export function UtilitiesPage() {
         </div>
       </section>
 
-      {/* Currency Exchange Rates & Agri/Mandi */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Card accent="saffron" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-charcoal flex items-center gap-2">
-              <BadgeIndianRupee className="h-5 w-5 text-saffron" />
-              <span>Currency Exchange (INR)</span>
-            </h2>
-            <span className="text-[11px] text-muted">{data.currency.as_of_date}</span>
+      {/* Currency Exchange (INR) + Agriculture, Mandi & Official Portals */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <Card className="lg:col-span-6 p-5 sm:p-6 flex flex-col gap-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-charcoal">
+                Currency Exchange (INR)
+              </h2>
+              <p className="font-label text-xs text-muted mt-0.5">
+                As of {data.currency.as_of_date} • RBI Reference
+              </p>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-ivory-muted border border-ivory-border font-label text-[11px] text-muted shrink-0">
+              {data.currency.is_fallback ? "Offline Fallback Ready" : "Live Reference"}
+            </span>
           </div>
 
-          {data.currency.is_fallback || data.currency.rates.length === 0 ? (
+          {data.currency.rates.length === 0 ? (
             <p className="text-xs text-muted">Exchange rates temporarily unavailable offline.</p>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 font-mono text-sm">
               {data.currency.rates.map((r) => (
                 <div
                   key={r.code}
-                  className="rounded-2xl border border-ivory-border bg-ivory/80 p-3"
+                  className="p-3.5 rounded-2xl bg-ivory-muted/80 border border-ivory-border"
                 >
-                  <div className="text-xs font-bold text-charcoal">1 {r.code}</div>
-                  <div className="text-base font-bold text-forest mt-0.5">₹{r.inr_per_unit}</div>
-                  <div className="text-[10px] text-muted truncate">{pick(r.name)}</div>
+                  <span className="font-semibold text-charcoal">
+                    1 {r.code} → ₹{r.inr_per_unit}
+                  </span>
+                  <span className="block font-sans text-xs text-muted mt-0.5 truncate">
+                    {pick(r.name)}
+                  </span>
                 </div>
               ))}
             </div>
           )}
         </Card>
 
-        <Card className="space-y-3">
-          <h2 className="text-base font-semibold text-charcoal flex items-center gap-2">
-            <Sprout className="h-5 w-5 text-forest" />
-            <span>Agriculture, Mandi & Official Portals</span>
-          </h2>
-          <p className="text-sm text-charcoal/90 leading-relaxed">{pick(data.agri_mandi_note)}</p>
-          <div className="flex flex-wrap gap-2 pt-1">
+        <Card className="lg:col-span-6 p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div className="space-y-2">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-charcoal">
+              Agriculture, Mandi &amp; Official Portals
+            </h2>
+            <p className="text-sm text-muted leading-relaxed">{pick(data.agri_mandi_note)}</p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
             {Object.entries(data.reference_notes).map(([label, url]) => (
               <a
                 key={label}
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-ivory-border bg-ivory px-3.5 py-1.5 text-xs font-semibold text-forest hover:bg-forest-soft transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-forest-soft text-forest font-label text-xs sm:text-sm font-semibold hover:bg-forest hover:text-white dark:hover:text-[#0B1933] transition-colors"
               >
-                <span>{label.replace("_", " ")}</span>
-                <ExternalLink className="h-3 w-3" />
+                <span className="capitalize">{label.replace(/_/g, " ")}</span>
+                <ExternalLink className="h-3.5 w-3.5" />
               </a>
             ))}
           </div>
+
           {data.disclaimer && (
-            <p className="text-[11px] text-muted pt-2 border-t border-ivory-border">
+            <p className="font-label text-xs text-muted pt-3 border-t border-ivory-border">
               {pick(data.disclaimer)}
             </p>
           )}
