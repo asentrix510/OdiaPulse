@@ -28,22 +28,22 @@ def _time_greeting(now_ist: datetime, district_en: str, district_od: str) -> Bil
     hour = now_ist.hour
     if 4 <= hour < 12:
         return BilingualText(
-            en=f"Suprabhat! Good morning from {district_en}",
-            od=f"ସୁପ୍ରଭାତ! {district_od}ରୁ ଶୁଭ ସକାଳ",
+            en=f"Good Morning, {district_en}",
+            od=f"ଶୁଭ ସକାଳ, {district_od}",
         )
     if 12 <= hour < 17:
         return BilingualText(
-            en=f"Nomaskar! Good afternoon in {district_en}",
-            od=f"ନମସ୍କାର! {district_od}ରୁ ଶୁଭ ଅପରାହ୍ଣ",
+            en=f"Good Afternoon, {district_en}",
+            od=f"ଶୁଭ ଅପରାହ୍ଣ, {district_od}",
         )
     if 17 <= hour < 21:
         return BilingualText(
-            en=f"Shubha Sandhya! Good evening in {district_en}",
-            od=f"ଶୁଭ ସନ୍ଧ୍ୟା! {district_od}ରୁ ନମସ୍କାର",
+            en=f"Good Evening, {district_en}",
+            od=f"ଶୁଭ ସନ୍ଧ୍ୟା, {district_od}",
         )
     return BilingualText(
-        en=f"Shubha Ratri! Peaceful night in {district_en}",
-        od=f"ଶୁଭ ରାତ୍ରି! {district_od}ରୁ ଶୁଭ କାମନା",
+        en=f"Good Night, {district_en}",
+        od=f"ଶୁଭ ରାତ୍ରି, {district_od}",
     )
 
 

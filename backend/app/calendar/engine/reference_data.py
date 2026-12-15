@@ -99,71 +99,71 @@ VERIFIED_FESTIVAL_OCCURRENCES: List[VerifiedFestivalOccurrence] = [
 # Date-specific verified Panjika highlights keyed by ISO date string
 VERIFIED_DATE_NOTES: Dict[str, tuple[str, str]] = {
     "2026-04-14": (
-        "Pana Sankranti (Maha Vishuba Sankranti) — Traditional Odia New Year.",
-        "ପଣା ସଂକ୍ରାନ୍ତି (ମହା ବିଷୁବ ସଂକ୍ରାନ୍ତି) — ପାରମ୍ପରିକ ଓଡ଼ିଆ ନବବର୍ଷ।",
+        "Pana Sankranti (Maha Vishuba Sankranti): Traditional Odia New Year.",
+        "ପଣା ସଂକ୍ରାନ୍ତି (ମହା ବିଷୁବ ସଂକ୍ରାନ୍ତି): ପାରମ୍ପରିକ ଓଡ଼ିଆ ନବବର୍ଷ।",
     ),
     "2026-06-14": (
-        "Pahili Raja — First day of the three-day Raja Parba festival celebrating womanhood and the Earth.",
-        "ପହିଲି ରଜ — ନାରୀତ୍ୱ ଓ ଧରିତ୍ରୀ ମାତାଙ୍କୁ ସମ୍ମାନ ଜଣାଇ ପାଳିତ ତିନିଦିନିଆ ରଜ ପର୍ବର ପ୍ରଥମ ଦିନ।",
+        "Pahili Raja: First day of the three-day Raja Parba festival celebrating womanhood and the Earth.",
+        "ପହିଲି ରଜ: ନାରୀତ୍ୱ ଓ ଧରିତ୍ରୀ ମାତାଙ୍କୁ ସମ୍ମାନ ଜଣାଇ ପାଳିତ ତିନିଦିନିଆ ରଜ ପର୍ବର ପ୍ରଥମ ଦିନ।",
     ),
     "2026-06-15": (
-        "Raja Sankranti (Mithuna Sankranti) — Main day of Raja Parba.",
-        "ରଜ ସଂକ୍ରାନ୍ତି (ମିଥୁନ ସଂକ୍ରାନ୍ତି) — ରଜ ପର୍ବର ମୁଖ୍ୟ ଦିବସ।",
+        "Raja Sankranti (Mithuna Sankranti): Main day of Raja Parba.",
+        "ରଜ ସଂକ୍ରାନ୍ତି (ମିଥୁନ ସଂକ୍ରାନ୍ତି): ରଜ ପର୍ବର ମୁଖ୍ୟ ଦିବସ।",
     ),
     "2026-06-16": (
-        "Bhuin Dahana / Basi Raja — Third day of Raja Parba.",
-        "ଭୂଇଁ ଦହନ / ବାସି ରଜ — ରଜ ପର୍ବର ତୃତୀୟ ଦିବସ।",
+        "Bhuin Dahana / Basi Raja: Third day of Raja Parba.",
+        "ଭୂଇଁ ଦହନ / ବାସି ରଜ: ରଜ ପର୍ବର ତୃତୀୟ ଦିବସ।",
     ),
     "2026-07-16": (
-        "Rath Yatra — Grand Car Festival of Lord Jagannath, Balabhadra and Devi Subhadra in Puri.",
-        "ରଥଯାତ୍ରା — ପୁରୀରେ ମହାପ୍ରଭୁ ଶ୍ରୀଜଗନ୍ନାଥ, ବଳଭଦ୍ର ଓ ଦେବୀ ସୁଭଦ୍ରାଙ୍କ ବିଶ୍ୱପ୍ରସିଦ୍ଧ ଘୋଷଯାତ୍ରା।",
+        "Rath Yatra: Grand Car Festival of Lord Jagannath, Balabhadra and Devi Subhadra in Puri.",
+        "ରଥଯାତ୍ରା: ପୁରୀରେ ମହାପ୍ରଭୁ ଶ୍ରୀଜଗନ୍ନାଥ, ବଳଭଦ୍ର ଓ ଦେବୀ ସୁଭଦ୍ରାଙ୍କ ବିଶ୍ୱପ୍ରସିଦ୍ଧ ଘୋଷଯାତ୍ରା।",
     ),
     "2026-09-15": (
-        "Nuakhai — Harvest festival of Western Odisha celebrating the first crop of the season.",
-        "ନୂଆଖାଇ — ପଶ୍ଚିମ ଓଡ଼ିଶାର ଗଣପର୍ବ, ନୂଆ ଧାନର ପ୍ରଥମ ଭୋଗ ନବାନ୍ନ ଉତ୍ସବ।",
+        "Nuakhai: Harvest festival of Western Odisha celebrating the first crop of the season.",
+        "ନୂଆଖାଇ: ପଶ୍ଚିମ ଓଡ଼ିଶାର ଗଣପର୍ବ, ନୂଆ ଧାନର ପ୍ରଥମ ଭୋଗ ନବାନ୍ନ ଉତ୍ସବ।",
     ),
     "2026-11-24": (
-        "Kartika Purnima & Boita Bandana — Sacred full moon and maritime heritage festival of Odisha.",
-        "କାର୍ତ୍ତିକ ପୂର୍ଣ୍ଣିମା ଓ ବୋଇତ ବନ୍ଦାଣ — ଓଡ଼ିଶାର ପବିତ୍ର ପୂର୍ଣ୍ଣିମା ଓ ନୌବାଣିଜ୍ୟ ସ୍ମୃତି ପର୍ବ।",
+        "Kartika Purnima & Boita Bandana: Sacred full moon and maritime heritage festival of Odisha.",
+        "କାର୍ତ୍ତିକ ପୂର୍ଣ୍ଣିମା ଓ ବୋଇତ ବନ୍ଦାଣ: ଓଡ଼ିଶାର ପବିତ୍ର ପୂର୍ଣ୍ଣିମା ଓ ନୌବାଣିଜ୍ୟ ସ୍ମୃତି ପର୍ବ।",
     ),
     "2026-12-01": (
-        "Prathamastami — Festival celebrating the eldest child in Odia households with Enduri Pitha.",
-        "ପ୍ରଥମାଷ୍ଟମୀ — ପରିବାରର ଜ୍ୟେଷ୍ଠ ସନ୍ତାନଙ୍କ ମଙ୍ଗଳ କାମନା ଓ ଏଣ୍ଡୁରି ପିଠାର ପର୍ବ।",
+        "Prathamastami: Festival celebrating the eldest child in Odia households with Enduri Pitha.",
+        "ପ୍ରଥମାଷ୍ଟମୀ: ପରିବାରର ଜ୍ୟେଷ୍ଠ ସନ୍ତାନଙ୍କ ମଙ୍ଗଳ କାମନା ଓ ଏଣ୍ଡୁରି ପିଠାର ପର୍ବ।",
     ),
     "2027-01-15": (
-        "Makar Sankranti — Sun's entry into Makara (Capricorn), celebrated with Makar Chaula.",
-        "ମକର ସଂକ୍ରାନ୍ତି — ସୂର୍ଯ୍ୟଙ୍କ ମକର ରାଶି ପ୍ରବେଶ ଓ ମକର ଚାଉଳ ଭୋଗର ପବିତ୍ର ପର୍ବ।",
+        "Makar Sankranti: Sun's entry into Makara (Capricorn), celebrated with Makar Chaula.",
+        "ମକର ସଂକ୍ରାନ୍ତି: ସୂର୍ଯ୍ୟଙ୍କ ମକର ରାଶି ପ୍ରବେଶ ଓ ମକର ଚାଉଳ ଭୋଗର ପବିତ୍ର ପର୍ବ।",
     ),
     "2027-04-14": (
-        "Pana Sankranti (Maha Vishuba Sankranti) — Traditional Odia New Year.",
-        "ପଣା ସଂକ୍ରାନ୍ତି (ମହା ବିଷୁବ ସଂକ୍ରାନ୍ତି) — ପାରମ୍ପରିକ ଓଡ଼ିଆ ନବବର୍ଷ।",
+        "Pana Sankranti (Maha Vishuba Sankranti): Traditional Odia New Year.",
+        "ପଣା ସଂକ୍ରାନ୍ତି (ମହା ବିଷୁବ ସଂକ୍ରାନ୍ତି): ପାରମ୍ପରିକ ଓଡ଼ିଆ ନବବର୍ଷ।",
     ),
     "2027-06-14": (
-        "Pahili Raja — First day of the three-day Raja Parba festival celebrating womanhood and the Earth.",
-        "ପହିଲି ରଜ — ନାରୀତ୍ୱ ଓ ଧରିତ୍ରୀ ମାତାଙ୍କୁ ସମ୍ମାନ ଜଣାଇ ପାଳିତ ତିନିଦିନିଆ ରଜ ପର୍ବର ପ୍ରଥମ ଦିନ।",
+        "Pahili Raja: First day of the three-day Raja Parba festival celebrating womanhood and the Earth.",
+        "ପହିଲି ରଜ: ନାରୀତ୍ୱ ଓ ଧରିତ୍ରୀ ମାତାଙ୍କୁ ସମ୍ମାନ ଜଣାଇ ପାଳିତ ତିନିଦିନିଆ ରଜ ପର୍ବର ପ୍ରଥମ ଦିନ।",
     ),
     "2027-06-15": (
-        "Raja Sankranti (Mithuna Sankranti) — Main day of Raja Parba.",
-        "ରଜ ସଂକ୍ରାନ୍ତି (ମିଥୁନ ସଂକ୍ରାନ୍ତି) — ରଜ ପର୍ବର ମୁଖ୍ୟ ଦିବସ।",
+        "Raja Sankranti (Mithuna Sankranti): Main day of Raja Parba.",
+        "ରଜ ସଂକ୍ରାନ୍ତି (ମିଥୁନ ସଂକ୍ରାନ୍ତି): ରଜ ପର୍ବର ମୁଖ୍ୟ ଦିବସ।",
     ),
     "2027-06-16": (
-        "Bhuin Dahana / Basi Raja — Third day of Raja Parba.",
-        "ଭୂଇଁ ଦହନ / ବାସି ରଜ — ରଜ ପର୍ବର ତୃତୀୟ ଦିବସ।",
+        "Bhuin Dahana / Basi Raja: Third day of Raja Parba.",
+        "ଭୂଇଁ ଦହନ / ବାସି ରଜ: ରଜ ପର୍ବର ତୃତୀୟ ଦିବସ।",
     ),
     "2027-07-05": (
-        "Rath Yatra 2027 — Grand Car Festival of Lord Jagannath, Balabhadra and Devi Subhadra in Puri.",
-        "ରଥଯାତ୍ରା ୨୦୨୭ — ପୁରୀରେ ମହାପ୍ରଭୁ ଶ୍ରୀଜଗନ୍ନାଥ, ବଳଭଦ୍ର ଓ ଦେବୀ ସୁଭଦ୍ରାଙ୍କ ବିଶ୍ୱପ୍ରସିଦ୍ଧ ଘୋଷଯାତ୍ରା।",
+        "Rath Yatra 2027: Grand Car Festival of Lord Jagannath, Balabhadra and Devi Subhadra in Puri.",
+        "ରଥଯାତ୍ରା ୨୦୨୭: ପୁରୀରେ ମହାପ୍ରଭୁ ଶ୍ରୀଜଗନ୍ନାଥ, ବଳଭଦ୍ର ଓ ଦେବୀ ସୁଭଦ୍ରାଙ୍କ ବିଶ୍ୱପ୍ରସିଦ୍ଧ ଘୋଷଯାତ୍ରା।",
     ),
     "2027-09-05": (
-        "Nuakhai 2027 — Harvest festival of Western Odisha celebrating the first crop of the season.",
-        "ନୂଆଖାଇ ୨୦୨୭ — ପଶ୍ଚିମ ଓଡ଼ିଶାର ଗଣପର୍ବ, ନୂଆ ଧାନର ପ୍ରଥମ ଭୋଗ ନବାନ୍ନ ଉତ୍ସବ।",
+        "Nuakhai 2027: Harvest festival of Western Odisha celebrating the first crop of the season.",
+        "ନୂଆଖାଇ ୨୦୨୭: ପଶ୍ଚିମ ଓଡ଼ିଶାର ଗଣପର୍ବ, ନୂଆ ଧାନର ପ୍ରଥମ ଭୋଗ ନବାନ୍ନ ଉତ୍ସବ।",
     ),
     "2027-11-14": (
-        "Kartika Purnima & Boita Bandana 2027 — Sacred full moon and maritime heritage festival of Odisha.",
-        "କାର୍ତ୍ତିକ ପୂର୍ଣ୍ଣିମା ଓ ବୋଇତ ବନ୍ଦାଣ ୨୦୨୭ — ଓଡ଼ିଶାର ପବିତ୍ର ପୂର୍ଣ୍ଣିମା ଓ ନୌବାଣିଜ୍ୟ ସ୍ମୃତି ପର୍ବ।",
+        "Kartika Purnima & Boita Bandana 2027: Sacred full moon and maritime heritage festival of Odisha.",
+        "କାର୍ତ୍ତିକ ପୂର୍ଣ୍ଣିମା ଓ ବୋଇତ ବନ୍ଦାଣ ୨୦୨୭: ଓଡ଼ିଶାର ପବିତ୍ର ପୂର୍ଣ୍ଣିମା ଓ ନୌବାଣିଜ୍ୟ ସ୍ମୃତି ପର୍ବ।",
     ),
     "2027-11-21": (
-        "Prathamastami 2027 — Festival celebrating the eldest child in Odia households with Enduri Pitha.",
-        "ପ୍ରଥମାଷ୍ଟମୀ ୨୦୨୭ — ପରିବାରର ଜ୍ୟେଷ୍ଠ ସନ୍ତାନଙ୍କ ମଙ୍ଗଳ କାମନା ଓ ଏଣ୍ଡୁରି ପିଠାର ପର୍ବ।",
+        "Prathamastami 2027: Festival celebrating the eldest child in Odia households with Enduri Pitha.",
+        "ପ୍ରଥମାଷ୍ଟମୀ ୨୦୨୭: ପରିବାରର ଜ୍ୟେଷ୍ଠ ସନ୍ତାନଙ୍କ ମଙ୍ଗଳ କାମନା ଓ ଏଣ୍ଡୁରି ପିଠାର ପର୍ବ।",
     ),
 }

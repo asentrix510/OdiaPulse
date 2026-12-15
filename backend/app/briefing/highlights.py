@@ -29,7 +29,7 @@ CULTURAL_HIGHLIGHTS: List[CulturalHighlight] = [
         topic="culinary",
         title_en="Chhena Poda of Nayagarh",
         title_od="ନୟାଗଡ଼ର ଛେନାପୋଡ଼",
-        body_en="Odisha's beloved caramelized cottage-cheese dessert, slow-baked with jaggery or sugar, cardamom, and nuts—traditionally wrapped in sal leaves.",
+        body_en="Odisha's beloved caramelized cottage-cheese dessert, slow-baked with jaggery or sugar, cardamom, and nuts, traditionally wrapped in sal leaves.",
         body_od="ଶାଳପତ୍ରରେ ପୋଡ଼ାଯାଇଥିବା ଛେନା, ଗୁଡ଼, ଅଳେଇଚ ଓ କାଜୁରେ ତିଆରି ଓଡ଼ିଶାର ଅନନ୍ୟ ମିଠା ଛେନାପୋଡ଼।",
     ),
     CulturalHighlight(
@@ -48,10 +48,10 @@ CULTURAL_HIGHLIGHTS: List[CulturalHighlight] = [
     ),
     CulturalHighlight(
         topic="culinary",
-        title_en="Pakhala — Odisha's Cooling Comfort",
+        title_en="Pakhala: Odisha's Cooling Comfort",
         title_od="ଓଡ଼ିଆଙ୍କ ପ୍ରାଣ ପଖାଳ",
-        body_en="Lightly fermented rice soaked in water, paired with roasted vegetables, badichura, and sag—celebrated statewide on Pakhala Dibasa (March 20).",
-        body_od="ଦହି ବା ପାଣି ପଖାଳ ସହ ବଡ଼ିଚୂରା, ଶାଗ ଓ ଭଜା — ଓଡ଼ିଶାର ପ୍ରତିଟି ଘରର ସ୍ନେହଭରା ପାରମ୍ପରିକ ଆହାର।",
+        body_en="Lightly fermented rice soaked in water, paired with roasted vegetables, badichura, and sag, celebrated statewide on Pakhala Dibasa (March 20).",
+        body_od="ଦହି ବା ପାଣି ପଖାଳ ସହ ବଡ଼ିଚୂରା, ଶାଗ ଓ ଭଜା ଓଡ଼ିଶାର ପ୍ରତିଟି ଘରର ସ୍ନେହଭରା ପାରମ୍ପରିକ ଆହାର।",
     ),
     CulturalHighlight(
         topic="music_dance",
@@ -72,7 +72,7 @@ CULTURAL_HIGHLIGHTS: List[CulturalHighlight] = [
         title_en="Chilika Lagoon & Nalabana",
         title_od="ଚିଲିକା ହ୍ରଦ",
         body_en="Asia's largest brackish-water lagoon along Puri, Khordha, and Ganjam, sheltering migratory birds and Irrawaddy dolphins every winter.",
-        body_od="ପୁରୀ, ଖୋର୍ଦ୍ଧା ଓ ଗଞ୍ଜାମ ଉପକୂଳରେ ଅବସ୍ଥିତ ଏସିଆର ବୃହତ୍ତମ ଲୁଣିହ୍ରଦ ଚିଲିକା — ବିଦେଶାଗତ ପକ୍ଷୀଙ୍କ ଆଶ୍ରୟସ୍ଥଳୀ।",
+        body_od="ପୁରୀ, ଖୋର୍ଦ୍ଧା ଓ ଗଞ୍ଜାମ ଉପକୂଳରେ ଅବସ୍ଥିତ ଏସିଆର ବୃହତ୍ତମ ଲୁଣିହ୍ରଦ ଚିଲିକା ବିଦେଶାଗତ ପକ୍ଷୀଙ୍କ ଆଶ୍ରୟସ୍ଥଳୀ।",
     ),
     CulturalHighlight(
         topic="craft",
@@ -86,6 +86,6 @@ CULTURAL_HIGHLIGHTS: List[CulturalHighlight] = [
         title_en="Manda & Enduri Pitha",
         title_od="ମଣ୍ଡା ଓ ଏଣ୍ଡୁରି ପିଠା",
         body_en="Steamed rice-flour delicacies stuffed with sweetened coconut and chhena; Enduri Pitha carries the unmistakable aroma of fresh turmeric leaves.",
-        body_od="ନଡ଼ିଆ ଓ ଛେନା ପୁର ଦିଆ ଭାତପିଠା — ବିଶେଷକରି ହଳଦୀପତ୍ର ବାସ୍ନାରେ ତିଆରି ଏଣ୍ଡୁରି ପିଠା ଓଡ଼ିଆଙ୍କ ଅତି ପ୍ରିୟ।",
+        body_od="ନଡ଼ିଆ ଓ ଛେନା ପୁର ଦିଆ ଭାତପିଠା, ବିଶେଷକରି ହଳଦୀପତ୍ର ବାସ୍ନାରେ ତିଆରି ଏଣ୍ଡୁରି ପିଠା ଓଡ଼ିଆଙ୍କ ଅତି ପ୍ରିୟ।",
     ),
 ]
