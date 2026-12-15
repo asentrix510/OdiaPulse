@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import {
   ArrowUpRight,
-  ExternalLink,
   MapPin,
   Newspaper,
   RefreshCw,
@@ -13,9 +12,7 @@ import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
 import { api } from "../../services/api.ts";
 import type { NewsArticle, NewsCategoryItem } from "../../types/api.ts";
-import { Badge } from "../../components/ui/Badge.tsx";
 import { Card } from "../../components/ui/Card.tsx";
-import { PageHeader } from "../../components/ui/PageHeader.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 
 export function NewsPage() {
@@ -73,8 +70,6 @@ export function NewsPage() {
   }
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const leadArticle = page === 1 && !query.trim() && articles.length > 1 ? articles[0] : null;
-  const gridArticles = leadArticle ? articles.slice(1) : articles;
 
   return (
     <motion.div
@@ -83,59 +78,60 @@ export function NewsPage() {
       transition={{ duration: 0.25 }}
       className="space-y-6"
     >
-      <PageHeader
-        icon={<Newspaper className="h-5 w-5 text-forest" />}
-        title={t.nav.news}
-        subtitle={
-          category !== "national"
-            ? districtOnly
-              ? `${pick(district.name)} Focus`
-              : "All Odisha"
-            : undefined
-        }
-        actions={
-          <>
-            <div className="relative flex-1 sm:w-64">
-              <Search className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
+      {/* Stitch Editorial Header */}
+      <header className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 border-b border-ivory-border pb-4">
+        <div className="min-w-0 space-y-1">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-forest">
+            <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>ODISHA NEWS • ଓଡ଼ିଶା ସମ୍ବାଦ</span>
+          </span>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-charcoal tracking-tight">
+            {lang === "od" ? "ରାଜ୍ୟ ଓ ଜିଲ୍ଲା ସମ୍ବାଦ" : "State & District Dispatches"}
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <div className="relative flex-1 sm:w-64">
+            <Search className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder={lang === "od" ? "ଶିରୋନାମା ଖୋଜନ୍ତୁ..." : "Search headlines..."}
+              aria-label={t.common.search}
+              className="w-full min-h-[40px] rounded-full border border-ivory-border bg-ivory-card pl-10 pr-8 py-2 text-xs sm:text-sm text-charcoal focus:outline-none focus:border-forest transition-colors"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => {
+                  setQuery("");
                   setPage(1);
                 }}
-                placeholder={t.common.search}
-                className="w-full min-h-[40px] rounded-full border border-ivory-border bg-ivory-card pl-10 pr-8 py-2 text-xs sm:text-sm text-charcoal focus:outline-none focus:border-forest"
-              />
-              {query && (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => {
-                    setQuery("");
-                    setPage(1);
-                  }}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-ivory-muted cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-ivory-muted cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
 
-            <button
-              type="button"
-              onClick={() => void handleRefresh()}
-              disabled={refreshing}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-ivory-border bg-ivory-card px-4 py-2 text-xs font-semibold text-charcoal hover:bg-ivory-muted disabled:opacity-60 cursor-pointer"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 text-forest ${refreshing ? "animate-spin" : ""}`} />
-              <span>{lang === "od" ? "ରିଫ୍ରେସ୍" : "Refresh"}</span>
-            </button>
-          </>
-        }
-      />
+          <button
+            type="button"
+            onClick={() => void handleRefresh()}
+            disabled={refreshing}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-forest px-4 py-2 text-xs font-semibold text-white dark:text-[#0B1933] hover:opacity-95 disabled:opacity-60 transition-opacity cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            <span>{lang === "od" ? "ରିଫ୍ରେସ୍" : "Refresh"}</span>
+          </button>
+        </div>
+      </header>
 
-      {/* Category & Locality filter bar */}
+      {/* Category Pills & Scope Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
           <button
@@ -144,10 +140,10 @@ export function NewsPage() {
               setCategory("");
               setPage(1);
             }}
-            className={`shrink-0 min-h-[38px] rounded-full px-4 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
+            className={`shrink-0 min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
               category === ""
-                ? "bg-forest text-white border-forest shadow-xs"
-                : "bg-ivory-card text-charcoal border-ivory-border hover:bg-ivory-muted"
+                ? "bg-forest text-white dark:text-[#0B1933] border-forest"
+                : "bg-ivory-muted/90 text-charcoal border-ivory-border hover:bg-ivory-card"
             }`}
           >
             {t.festivals.allCategories}
@@ -160,10 +156,10 @@ export function NewsPage() {
                 setCategory(c.key);
                 setPage(1);
               }}
-              className={`shrink-0 min-h-[38px] rounded-full px-4 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
+              className={`shrink-0 min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
                 category === c.key
-                  ? "bg-forest text-white border-forest shadow-xs"
-                  : "bg-ivory-card text-charcoal border-ivory-border hover:bg-ivory-muted"
+                  ? "bg-forest text-white dark:text-[#0B1933] border-forest"
+                  : "bg-ivory-muted/90 text-charcoal border-ivory-border hover:bg-ivory-card"
               }`}
             >
               {pick(c.label)}
@@ -172,23 +168,41 @@ export function NewsPage() {
         </div>
 
         {category !== "national" && (
-          <button
-            type="button"
-            onClick={() => {
-              setDistrictOnly((v) => !v);
-              setPage(1);
-            }}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-              districtOnly
-                ? "border-terracotta/40 bg-terracotta-soft text-terracotta"
-                : "border-ivory-border bg-ivory-card text-muted hover:text-charcoal"
-            }`}
+          <div
+            role="group"
+            aria-label="News locality scope"
+            className="inline-flex p-1 rounded-full bg-ivory-muted border border-ivory-border shrink-0"
           >
-            <MapPin className="h-3.5 w-3.5" />
-            <span>
-              {districtOnly ? `${pick(district.name)} Focus` : "All Odisha"}
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDistrictOnly(true);
+                setPage(1);
+              }}
+              className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                districtOnly
+                  ? "bg-forest text-white dark:text-[#0B1933]"
+                  : "text-muted hover:text-charcoal"
+              }`}
+            >
+              <MapPin className="h-3 w-3" />
+              <span>{pick(district.name)} Focus</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDistrictOnly(false);
+                setPage(1);
+              }}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                !districtOnly
+                  ? "bg-forest text-white dark:text-[#0B1933]"
+                  : "text-muted hover:text-charcoal"
+              }`}
+            >
+              {lang === "od" ? "ସମଗ୍ର ଓଡ଼ିଶା" : "All Odisha"}
+            </button>
+          </div>
         )}
       </div>
 
@@ -205,111 +219,77 @@ export function NewsPage() {
           No articles matched your filter.
         </Card>
       ) : (
-        <div className="space-y-5">
-          {/* Lead Editorial Story */}
-          {leadArticle && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {articles.map((a) => (
             <a
-              href={leadArticle.url}
+              key={a.id}
+              href={a.url}
               target="_blank"
               rel="noopener noreferrer"
               className="block group"
             >
               <Card
-                accent="forest"
                 interactive
-                className="bg-gradient-to-br from-forest-soft/50 via-ivory-card to-ivory-card space-y-3 p-6"
+                className="h-full p-5 sm:p-6 flex flex-col justify-between gap-4 hover:border-forest/40"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="forest">{pick(leadArticle.category_label)}</Badge>
-                    {leadArticle.district_slug && (
-                      <Badge variant="terracotta">{leadArticle.district_slug}</Badge>
+                    <span className="px-2.5 py-0.5 rounded-full bg-forest-soft text-forest text-[11px] font-semibold">
+                      {pick(a.category_label)}
+                    </span>
+                    {a.district_slug && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-ivory-muted text-charcoal/85 border border-ivory-border text-[11px] font-semibold capitalize">
+                        {a.district_slug.replace(/-/g, " ")}
+                      </span>
                     )}
-                    <Badge variant="saffron">Lead Story</Badge>
                   </div>
-                  <ArrowUpRight className="h-4 w-4 text-muted group-hover:text-forest transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-charcoal group-hover:text-forest transition-colors leading-snug">
+                    {a.title}
+                  </h2>
+
+                  {a.summary && (
+                    <p className="text-sm text-muted line-clamp-3 leading-relaxed">
+                      {a.summary}
+                    </p>
+                  )}
                 </div>
 
-                <h2 className="text-xl sm:text-2xl font-bold text-charcoal group-hover:text-forest transition-colors leading-snug">
-                  {leadArticle.title}
-                </h2>
-
-                {leadArticle.summary && (
-                  <p className="text-sm text-muted leading-relaxed line-clamp-3 max-w-4xl">
-                    {leadArticle.summary}
-                  </p>
-                )}
-
-                <div className="pt-2 border-t border-ivory-border flex items-center justify-between text-xs text-muted">
-                  <span className="font-semibold text-charcoal/85">{leadArticle.source_name}</span>
-                  <span>{new Date(leadArticle.published_at).toLocaleDateString()}</span>
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-ivory-border text-xs">
+                  <span className="text-muted truncate">
+                    {a.source_name} • {new Date(a.published_at).toLocaleDateString()}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-forest shrink-0">
+                    <span>{lang === "od" ? "ସମ୍ପୂର୍ଣ୍ଣ ପଢ଼ନ୍ତୁ" : "Read Full Story"}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </span>
                 </div>
               </Card>
             </a>
-          )}
-
-          {/* Editorial Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {gridArticles.map((a) => (
-              <a
-                key={a.id}
-                href={a.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block group"
-              >
-                <Card interactive className="h-full flex flex-col justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant="forest">{pick(a.category_label)}</Badge>
-                        {a.district_slug && (
-                          <Badge variant="terracotta">{a.district_slug}</Badge>
-                        )}
-                      </div>
-                      <ExternalLink className="h-3.5 w-3.5 text-muted group-hover:text-forest transition-colors" />
-                    </div>
-                    <h2 className="text-base font-bold text-charcoal group-hover:text-forest transition-colors leading-snug">
-                      {a.title}
-                    </h2>
-                    {a.summary && (
-                      <p className="mt-2 text-xs text-muted line-clamp-3 leading-relaxed">
-                        {a.summary}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="pt-2.5 border-t border-ivory-border flex items-center justify-between text-[11px] text-muted">
-                    <span className="font-semibold text-charcoal/80">{a.source_name}</span>
-                    <span>{new Date(a.published_at).toLocaleDateString()}</span>
-                  </div>
-                </Card>
-              </a>
-            ))}
-          </div>
+          ))}
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3 pt-2">
+      {!loading && articles.length > 0 && (
+        <div className="flex items-center justify-between border-t border-ivory-border pt-4">
           <button
             type="button"
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
-            className="min-h-[40px] rounded-full border border-ivory-border bg-ivory-card px-4 py-1.5 text-xs font-semibold text-charcoal hover:bg-ivory-muted disabled:opacity-40 cursor-pointer"
+            className="min-h-[40px] rounded-full border border-ivory-border bg-ivory-card px-4 py-1.5 text-xs font-semibold text-charcoal hover:bg-ivory-muted disabled:opacity-40 transition-colors cursor-pointer"
           >
-            {t.common.previous}
+            ← {t.common.previous}
           </button>
-          <span className="text-xs font-medium text-muted">
-            {page} / {totalPages}
+          <span className="font-mono text-xs sm:text-sm text-muted">
+            Page {page} of {totalPages}
           </span>
           <button
             type="button"
             disabled={page >= totalPages}
             onClick={() => setPage((p) => p + 1)}
-            className="min-h-[40px] rounded-full border border-ivory-border bg-ivory-card px-4 py-1.5 text-xs font-semibold text-charcoal hover:bg-ivory-muted disabled:opacity-40 cursor-pointer"
+            className="min-h-[40px] rounded-full border border-ivory-border bg-ivory-card px-4 py-1.5 text-xs font-semibold text-charcoal hover:bg-ivory-muted disabled:opacity-40 transition-colors cursor-pointer"
           >
-            {t.common.next}
+            {t.common.next} →
           </button>
         </div>
       )}
