@@ -1,17 +1,15 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Calendar, Clock, Flame, Search, X } from "lucide-react";
+import { ArrowRight, Flame, Search, X } from "lucide-react";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { api } from "../../services/api.ts";
 import type { FestivalListItem, UpcomingObservanceItem } from "../../types/api.ts";
-import { Badge } from "../../components/ui/Badge.tsx";
 import { Card } from "../../components/ui/Card.tsx";
-import { PageHeader } from "../../components/ui/PageHeader.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 
 export function FestivalsPage() {
-  const { t, pick } = useLanguage();
+  const { lang, t, pick } = useLanguage();
   const [category, setCategory] = useState<string>("");
   const [query, setQuery] = useState("");
   const [festivals, setFestivals] = useState<FestivalListItem[]>([]);
@@ -69,88 +67,125 @@ export function FestivalsPage() {
       transition={{ duration: 0.25 }}
       className="space-y-6"
     >
-      <PageHeader
-        icon={<Flame className="h-5 w-5 text-terracotta" />}
-        title={t.nav.festivals}
-        actions={
-          <div className="relative w-full sm:w-72">
-            <Search className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={`${t.common.search} (Raja, Nuakhai, ପୂର୍ଣ୍ଣିମା...)`}
-              className="w-full min-h-[40px] rounded-full border border-ivory-border bg-ivory-card pl-10 pr-9 py-2 text-xs sm:text-sm text-charcoal placeholder:text-muted/70 focus:outline-none focus:border-forest"
-            />
-            {query && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-ivory-muted cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        }
-      />
+      {/* Stitch Editorial Header */}
+      <header className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 border-b border-ivory-border pb-4">
+        <div className="min-w-0 space-y-1">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-forest">
+            <Flame className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
+            <span>FESTIVALS HUB • ପର୍ବପର୍ବାଣି</span>
+          </span>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-charcoal tracking-tight">
+            {lang === "od" ? t.nav.festivals : "Odisha Festivals & Observances"}
+          </h1>
+        </div>
 
-      {/* Upcoming Countdowns */}
+        <div className="relative w-full sm:w-80 shrink-0">
+          <Search className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={
+              lang === "od"
+                ? "ପର୍ବ ଖୋଜନ୍ତୁ (ରଜ, ନୂଆଖାଇ, ପୂର୍ଣ୍ଣିମା...)"
+                : "Search festivals in English or ଓଡ଼ିଆ..."
+            }
+            aria-label={t.common.search}
+            className="w-full min-h-[42px] rounded-full border border-ivory-border bg-ivory-card pl-10 pr-9 py-2 text-xs sm:text-sm text-charcoal placeholder:text-muted/70 focus:outline-none focus:border-forest transition-colors"
+          />
+          {query && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setQuery("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-ivory-muted cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Upcoming Events Countdown */}
       {upcoming.length > 0 && !query && !category && (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-charcoal">
-            {t.briefing.upcomingEvents}
+          <h2 className="font-display text-lg sm:text-xl font-bold text-charcoal">
+            {lang === "od" ? t.briefing.upcomingEvents : "Upcoming Events Countdown"}
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {upcoming.map((item) => (
-              <Link
-                key={`${item.slug}-${item.event_date}`}
-                to={`/festivals/${item.slug}`}
-                className="group block"
-              >
-                <Card
-                  accent={item.is_major ? "terracotta" : "saffron"}
-                  interactive
-                  className="h-full"
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {upcoming.slice(0, 3).map((item, idx) => {
+              const countdown = formatCountdown(item.days_remaining);
+              const isCoral = idx === 0;
+              const isIndigo = idx === 1;
+              const isGradientCard = isCoral || isIndigo;
+
+              return (
+                <Link
+                  key={`${item.slug}-${item.event_date}`}
+                  to={`/festivals/${item.slug}`}
+                  className={`group rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-2.5 transition-transform hover:-translate-y-0.5 ${
+                    isCoral
+                      ? "coral-amber-grad text-white"
+                      : isIndigo
+                      ? "hero-indigo-grad text-white"
+                      : "bg-ivory-card border border-ivory-border text-charcoal hover:border-forest/40"
+                  }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-semibold text-charcoal group-hover:text-terracotta transition-colors">
-                      {pick(item.name)}
-                    </h3>
-                    <Badge variant={item.days_remaining <= 1 ? "terracotta" : "forest"}>
-                      {formatCountdown(item.days_remaining)}
-                    </Badge>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`font-label text-[11px] font-semibold uppercase tracking-wider ${
+                        isGradientCard ? "text-white/85" : "text-forest"
+                      }`}
+                    >
+                      {item.odia_month || "Odisha Panjika"}
+                    </span>
+                    {countdown && (
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full font-label text-[11px] font-semibold ${
+                          isGradientCard
+                            ? "bg-white/20 text-white"
+                            : "bg-forest-soft text-forest"
+                        }`}
+                      >
+                        {countdown}
+                      </span>
+                    )}
                   </div>
-                  <div className="mt-2 flex items-center gap-1.5 text-xs text-muted">
-                    <Calendar className="h-3.5 w-3.5" />
-                    <span>{item.event_date}</span>
-                    {item.odia_month && <span>• {item.odia_month}</span>}
-                  </div>
-                  {item.tithi_window && (
-                    <div className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-forest bg-forest-soft rounded-xl px-2.5 py-1">
-                      <Clock className="h-3 w-3 shrink-0" />
-                      <span>{pick(item.tithi_window.display)}</span>
-                    </div>
-                  )}
-                </Card>
-              </Link>
-            ))}
+
+                  <h3
+                    className={`font-display text-lg sm:text-xl font-bold leading-snug ${
+                      isGradientCard ? "text-white" : "text-charcoal group-hover:text-forest"
+                    }`}
+                  >
+                    {pick(item.name)}
+                  </h3>
+
+                  <p
+                    className={`font-mono text-xs ${
+                      isGradientCard ? "text-white/90" : "text-muted"
+                    }`}
+                  >
+                    {item.event_date}
+                    {item.tithi_window ? ` • ${pick(item.tithi_window.display)}` : ""}
+                  </p>
+                </Link>
+              );
+            })}
           </div>
         </section>
       )}
 
       {/* Category filters */}
-      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+      <div className="no-scrollbar flex flex-wrap items-center gap-2 pb-1">
         {categories.map((c) => (
           <button
             key={c.key}
             type="button"
             onClick={() => setCategory(c.key)}
-            className={`shrink-0 min-h-[38px] rounded-full px-4 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
+            className={`shrink-0 min-h-[38px] rounded-full px-4 py-2 text-xs font-semibold border transition-colors cursor-pointer ${
               category === c.key
-                ? "bg-forest text-white border-forest shadow-xs"
-                : "bg-ivory-card text-charcoal border-ivory-border hover:bg-ivory-muted"
+                ? "bg-forest text-white dark:text-[#0B1933] border-forest"
+                : "bg-ivory-muted/90 text-charcoal border-ivory-border hover:bg-ivory-card"
             }`}
           >
             {c.label}
@@ -165,38 +200,69 @@ export function FestivalsPage() {
       )}
 
       {loading && !error ? (
-        <PageSkeleton cards={4} />
+        <PageSkeleton cards={6} />
+      ) : festivals.length === 0 ? (
+        <Card className="py-12 text-center text-sm text-muted">
+          No festivals matched your filter.
+        </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {festivals.map((f) => {
             const countdown = formatCountdown(f.days_remaining);
+            const secondaryTitle = lang === "en" ? f.name.od : f.name.en;
             return (
               <Link key={f.slug} to={`/festivals/${f.slug}`} className="group block">
-                <Card interactive className="h-full flex flex-col justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <h3 className="text-lg font-bold text-charcoal group-hover:text-forest transition-colors flex items-center gap-1.5">
-                        <span>{pick(f.name)}</span>
-                        <ArrowUpRight className="h-4 w-4 text-muted group-hover:text-forest transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                      </h3>
-                      <div className="flex items-center gap-1.5">
-                        {f.is_government_holiday && <Badge variant="saffron">Govt Holiday</Badge>}
-                        {countdown && <Badge variant="forest">{countdown}</Badge>}
+                <Card
+                  interactive
+                  className="h-full p-5 sm:p-6 flex flex-col justify-between gap-4 hover:border-forest/40"
+                >
+                  <div className="space-y-2.5">
+                    {(countdown || f.is_government_holiday) && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {countdown && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-forest-soft text-forest text-[11px] font-semibold">
+                            {countdown}
+                          </span>
+                        )}
+                        {f.is_government_holiday && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#D1FAE5] text-[#064E3B] dark:bg-[#0B3B2E] dark:text-[#A7F3D0] text-[11px] font-semibold">
+                            {lang === "od" ? "ସରକାରୀ ଛୁଟି" : "Govt. Holiday"}
+                          </span>
+                        )}
                       </div>
+                    )}
+
+                    <div>
+                      <h3 className="font-display text-lg sm:text-xl font-bold text-charcoal group-hover:text-forest transition-colors leading-snug">
+                        {pick(f.name)}
+                      </h3>
+                      {secondaryTitle && (
+                        <p className="font-odia text-xs font-medium text-forest mt-0.5">
+                          {secondaryTitle}
+                        </p>
+                      )}
                     </div>
-                    <p className="mt-2 text-sm text-muted leading-relaxed">
+
+                    <p className="text-sm text-muted leading-relaxed line-clamp-3">
                       {pick(f.short_summary)}
                     </p>
                   </div>
 
-                  <div className="pt-2.5 border-t border-ivory-border flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                    <span>{f.next_date ?? "Recurring monthly"}</span>
-                    {f.next_tithi_window && (
-                      <span className="inline-flex items-center gap-1 text-forest font-medium">
-                        <Clock className="h-3 w-3" />
-                        {pick(f.next_tithi_window.display)}
-                      </span>
-                    )}
+                  <div className="pt-3 border-t border-ivory-border flex items-center justify-between gap-3">
+                    <div className="min-w-0 font-mono text-xs">
+                      <div className="font-medium text-charcoal truncate">
+                        {f.next_date ?? "Recurring monthly"}
+                      </div>
+                      {f.next_tithi_window && (
+                        <div className="text-[11px] text-muted truncate mt-0.5">
+                          {pick(f.next_tithi_window.display)}
+                        </div>
+                      )}
+                    </div>
+                    <span className="shrink-0 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-forest text-white dark:text-[#0B1933] text-xs font-semibold group-hover:opacity-90 transition-opacity">
+                      <span>{lang === "od" ? "ବିବରଣୀ" : "Details"}</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </span>
                   </div>
                 </Card>
               </Link>
