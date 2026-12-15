@@ -4,7 +4,6 @@ import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   BookOpen,
-  Calendar,
   Clock,
   Flame,
   MapPin,
@@ -13,7 +12,6 @@ import {
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { api } from "../../services/api.ts";
 import type { FestivalDetailResponse } from "../../types/api.ts";
-import { Badge } from "../../components/ui/Badge.tsx";
 import { Card } from "../../components/ui/Card.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 
@@ -80,106 +78,117 @@ export function FestivalDetailPage() {
     >
       <Link
         to="/festivals"
-        className="inline-flex items-center gap-1.5 rounded-full border border-ivory-border bg-ivory-card px-3.5 py-1.5 text-xs font-semibold text-forest hover:bg-forest-soft transition-colors"
+        className="inline-flex items-center gap-1.5 font-label text-xs sm:text-sm font-semibold text-forest hover:underline"
       >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        <span>{t.nav.festivals}</span>
+        <ArrowLeft className="h-4 w-4" />
+        <span>{lang === "od" ? "ପର୍ବପର୍ବାଣିକୁ ଫେରନ୍ତୁ" : "Back to Festivals Hub"}</span>
       </Link>
 
-      {/* Hero summary */}
-      <section className="relative overflow-hidden rounded-3xl border border-terracotta/25 bg-gradient-to-br from-terracotta-soft via-ivory-card to-saffron-soft/50 p-6 sm:p-8 space-y-5 shadow-[0_10px_32px_-12px_rgba(184,93,67,0.18)]">
+      {/* Stitch Deep Indigo Hero Banner */}
+      <section className="rounded-3xl hero-indigo-grad p-6 sm:p-8 text-white space-y-3 shadow-[0_12px_36px_-12px_rgba(15,23,42,0.4)]">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="terracotta">{detail.category.replace("_", " ")}</Badge>
-          <Badge variant="neutral">
-            {detail.duration_days} {detail.duration_days === 1 ? "day" : "days"}
-          </Badge>
-          {detail.is_government_holiday && <Badge variant="saffron">Govt Holiday</Badge>}
+          <span className="px-3 py-1 rounded-full bg-white/15 font-label text-xs font-semibold capitalize">
+            {detail.category.replace(/_/g, " ")}
+          </span>
+          <span className="px-3 py-1 rounded-full bg-white/15 font-label text-xs font-semibold">
+            {detail.duration_days} {detail.duration_days === 1 ? "Day" : "Days"}
+          </span>
+          {detail.is_government_holiday && (
+            <span className="px-3 py-1 rounded-full bg-[#0D7A5F] text-white font-label text-xs font-semibold">
+              {lang === "od" ? "ସରକାରୀ ଛୁଟି" : "Government Holiday"}
+            </span>
+          )}
         </div>
 
-        <div>
-          <h1 className="text-2xl sm:text-4xl font-bold text-charcoal tracking-tight">
-            {pick(detail.name)}
-          </h1>
-          <p className="text-sm text-muted mt-1">
-            {lang === "od" ? detail.name.en : detail.name.od}
-          </p>
-        </div>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight leading-tight">
+          {pick(detail.name)}
+        </h1>
 
-        <p className="text-base text-charcoal/90 leading-relaxed max-w-3xl">
-          {pick(detail.short_summary)}
+        <p className="font-display text-lg sm:text-xl font-semibold font-odia text-white/90">
+          {lang === "od" ? detail.name.en : detail.name.od}
         </p>
 
-        {/* Upcoming Dates & Multi-Day Tithi Windows */}
-        {detail.upcoming_dates.length > 0 && (
-          <div className="pt-4 border-t border-ivory-border space-y-2.5">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
-              {t.festivals.upcomingDates}
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {detail.upcoming_dates.map((u) => (
-                <div
-                  key={`${u.event_date}-${u.tithi}`}
-                  className="rounded-2xl border border-ivory-border bg-ivory-card/90 p-3.5 space-y-1.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-charcoal">
-                      <Calendar className="h-3.5 w-3.5 text-terracotta" />
-                      {u.event_date}
-                      {u.end_date ? ` → ${u.end_date}` : ""}
-                    </span>
-                    <Badge variant={u.days_remaining <= 1 ? "terracotta" : "forest"}>
-                      {u.days_remaining === 0
-                        ? t.common.todayLabel
-                        : u.days_remaining === 1
-                        ? t.common.tomorrow
-                        : `${u.days_remaining} ${t.common.daysLeft}`}
-                    </Badge>
-                  </div>
-                  {(u.odia_month || u.tithi) && (
-                    <div className="text-xs text-muted">
-                      {[u.odia_month, u.tithi].filter(Boolean).join(" • ")}
-                    </div>
-                  )}
-                  {u.tithi_window && (
-                    <div className="inline-flex items-center gap-1 text-xs font-medium text-forest">
-                      <Clock className="h-3.5 w-3.5 shrink-0" />
-                      <span>{pick(u.tithi_window.display)}</span>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <p className="text-base sm:text-lg text-white/90 leading-relaxed max-w-3xl">
+          {pick(detail.short_summary)}
+        </p>
       </section>
 
-      {/* Significance & History */}
+      {/* Upcoming Date & Multi-Day Tithi Window Strip */}
+      {detail.upcoming_dates.length > 0 && (
+        <div className="space-y-3">
+          {detail.upcoming_dates.map((u) => {
+            const countdown =
+              u.days_remaining === 0
+                ? t.common.todayLabel
+                : u.days_remaining === 1
+                ? t.common.tomorrow
+                : `${u.days_remaining} ${t.common.daysLeft}`;
+            return (
+              <Card
+                key={`${u.event_date}-${u.tithi}`}
+                className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4"
+              >
+                <div className="space-y-1">
+                  <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-muted block">
+                    {lang === "od" ? t.festivals.upcomingDates : "UPCOMING DATE & TITHI WINDOW"}
+                  </span>
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-charcoal">
+                    {u.event_date}
+                    {u.end_date ? ` → ${u.end_date}` : ""}
+                    {(u.odia_month || u.tithi) && (
+                      <span className="font-normal text-charcoal/85">
+                        {" "}
+                        • {[u.odia_month, u.tithi ? `(${u.tithi})` : ""].filter(Boolean).join(" ")}
+                      </span>
+                    )}
+                  </h2>
+                  {u.tithi_window && (
+                    <p className="inline-flex items-center gap-1.5 font-mono text-xs sm:text-sm font-medium text-forest mt-0.5">
+                      <Clock className="h-3.5 w-3.5 shrink-0" />
+                      <span>{pick(u.tithi_window.display)}</span>
+                    </p>
+                  )}
+                </div>
+
+                <span className="px-4 py-2 rounded-full bg-terracotta-soft text-terracotta font-label text-xs sm:text-sm font-semibold shrink-0">
+                  {countdown}
+                </span>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 6-Card 2-Column Editorial Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card accent="forest" className="space-y-2.5">
-          <h2 className="text-lg font-semibold text-forest flex items-center gap-2">
-            <Flame className="h-4 w-4" />
+        <Card className="p-5 sm:p-6 space-y-2.5">
+          <h3 className="font-display text-lg font-bold text-charcoal flex items-center gap-2">
+            <Flame className="h-4 w-4 text-forest shrink-0" />
             <span>{t.festivals.significance}</span>
-          </h2>
-          <p className="text-sm text-charcoal leading-relaxed">{pick(detail.significance)}</p>
+          </h3>
+          <p className="text-sm sm:text-[15px] text-muted leading-relaxed">
+            {pick(detail.significance)}
+          </p>
         </Card>
 
         {pick(detail.history) && (
-          <Card className="space-y-2.5">
-            <h2 className="text-lg font-semibold text-charcoal flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-terracotta" />
+          <Card className="p-5 sm:p-6 space-y-2.5">
+            <h3 className="font-display text-lg font-bold text-charcoal flex items-center gap-2">
+              <BookOpen className="h-4 w-4 text-terracotta shrink-0" />
               <span>{t.festivals.history}</span>
-            </h2>
-            <p className="text-sm text-charcoal leading-relaxed">{pick(detail.history)}</p>
+            </h3>
+            <p className="text-sm sm:text-[15px] text-muted leading-relaxed">
+              {pick(detail.history)}
+            </p>
           </Card>
         )}
-      </div>
 
-      {/* Customs & Rituals */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {customsList.length > 0 && (
-          <Card className="space-y-3">
-            <h2 className="text-lg font-semibold text-charcoal">{t.festivals.customs}</h2>
-            <ul className="space-y-2 text-sm text-charcoal list-disc list-inside leading-relaxed">
+          <Card className="p-5 sm:p-6 space-y-3">
+            <h3 className="font-display text-lg font-bold text-charcoal">
+              {t.festivals.customs}
+            </h3>
+            <ul className="list-disc pl-5 space-y-1.5 text-sm sm:text-[15px] text-charcoal/90 leading-relaxed">
               {customsList.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -188,42 +197,44 @@ export function FestivalDetailPage() {
         )}
 
         {ritualsList.length > 0 && (
-          <Card className="space-y-3">
-            <h2 className="text-lg font-semibold text-charcoal">{t.festivals.rituals}</h2>
-            <ul className="space-y-2 text-sm text-charcoal list-disc list-inside leading-relaxed">
+          <Card className="p-5 sm:p-6 space-y-3">
+            <h3 className="font-display text-lg font-bold text-charcoal">
+              {t.festivals.rituals}
+            </h3>
+            <ul className="list-disc pl-5 space-y-1.5 text-sm sm:text-[15px] text-charcoal/90 leading-relaxed">
               {ritualsList.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           </Card>
         )}
-      </div>
 
-      {/* Traditional Food & Regional Variations */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {foodList.length > 0 && (
-          <Card accent="saffron" className="space-y-3">
-            <h2 className="text-lg font-semibold text-charcoal flex items-center gap-2">
-              <Utensils className="h-4 w-4 text-saffron" />
+          <Card className="p-5 sm:p-6 space-y-3">
+            <h3 className="font-display text-lg font-bold text-charcoal flex items-center gap-2">
+              <Utensils className="h-4 w-4 text-saffron shrink-0" />
               <span>{t.festivals.traditionalFood}</span>
-            </h2>
+            </h3>
             <div className="flex flex-wrap gap-2">
               {foodList.map((dish) => (
-                <Badge key={dish} variant="saffron">
+                <span
+                  key={dish}
+                  className="px-3 py-1 rounded-full bg-saffron-soft text-[#78350F] dark:text-[#FDE68A] font-label text-xs sm:text-sm font-semibold"
+                >
                   {dish}
-                </Badge>
+                </span>
               ))}
             </div>
           </Card>
         )}
 
         {pick(detail.regional_variations) && (
-          <Card className="space-y-2.5">
-            <h2 className="text-lg font-semibold text-charcoal flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-terracotta" />
+          <Card className="p-5 sm:p-6 space-y-2.5">
+            <h3 className="font-display text-lg font-bold text-charcoal flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-terracotta shrink-0" />
               <span>{t.festivals.regionalVariations}</span>
-            </h2>
-            <p className="text-sm text-charcoal leading-relaxed">
+            </h3>
+            <p className="text-sm sm:text-[15px] text-muted leading-relaxed">
               {pick(detail.regional_variations)}
             </p>
           </Card>
@@ -233,18 +244,22 @@ export function FestivalDetailPage() {
       {/* Related Festivals */}
       {detail.related_festivals.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-charcoal">{t.festivals.relatedFestivals}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <h3 className="font-display text-xl font-bold text-charcoal">
+            {t.festivals.relatedFestivals}
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {detail.related_festivals.map((rel) => (
-              <Link key={rel.slug} to={`/festivals/${rel.slug}`} className="group block">
-                <Card interactive className="h-full">
-                  <div className="font-semibold text-charcoal group-hover:text-forest transition-colors">
-                    {pick(rel.name)}
-                  </div>
-                  <p className="mt-1.5 text-xs text-muted line-clamp-2 leading-relaxed">
-                    {pick(rel.short_summary)}
-                  </p>
-                </Card>
+              <Link
+                key={rel.slug}
+                to={`/festivals/${rel.slug}`}
+                className="group block rounded-2xl border border-ivory-border bg-ivory-card p-4 sm:p-5 hover:border-forest transition-colors"
+              >
+                <span className="font-display text-base font-bold text-charcoal group-hover:text-forest transition-colors block">
+                  {pick(rel.name)}
+                </span>
+                <p className="mt-1.5 text-xs text-muted line-clamp-2 leading-relaxed">
+                  {pick(rel.short_summary)}
+                </p>
               </Link>
             ))}
           </div>
