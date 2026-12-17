@@ -15,12 +15,24 @@ import type {
   WeatherResponse,
 } from "../types/api.ts";
 
-const API_BASE = "/api/v1";
+export function resolveApiBase(configured?: string): string {
+  const trimmed = (configured ?? "").trim().replace(/\/+$/, "");
+  if (!trimmed) return "/api/v1";
+  return trimmed.endsWith("/api/v1") ? trimmed : `${trimmed}/api/v1`;
+}
+
+const API_BASE = resolveApiBase(import.meta.env.VITE_API_BASE_URL);
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const signal =
+    init?.signal ??
+    (typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+      ? AbortSignal.timeout(15000)
+      : undefined);
   const resp = await fetch(`${API_BASE}${path}`, {
     headers: { "Content-Type": "application/json" },
     ...init,
+    signal,
   });
   if (!resp.ok) {
     throw new Error(`API ${resp.status}: ${resp.statusText}`);

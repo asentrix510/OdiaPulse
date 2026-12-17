@@ -61,7 +61,11 @@ export function NewsPage() {
   async function handleRefresh() {
     setRefreshing(true);
     try {
-      await api.refreshNews();
+      try {
+        await api.refreshNews();
+      } catch {
+        // Production restricts manual RSS scraping via X-Admin-Key; still reload latest cached DB headlines
+      }
       setPage(1);
       await loadNews();
     } finally {

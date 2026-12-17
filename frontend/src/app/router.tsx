@@ -1,5 +1,5 @@
 import { Suspense, lazy } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Link, Route, Routes } from "react-router-dom";
 import { Card } from "../components/ui/Card.tsx";
 import { useLanguage } from "../hooks/useLanguage.tsx";
 
@@ -37,6 +37,28 @@ function RouteFallback() {
   return <Card className="py-12 text-center text-sm text-muted">{t.common.loading}</Card>;
 }
 
+function NotFoundPage() {
+  const { lang, t } = useLanguage();
+  return (
+    <Card className="py-12 px-6 text-center space-y-4">
+      <h1 className="font-display text-2xl sm:text-3xl font-bold text-charcoal">
+        {lang === "od" ? "ପୃଷ୍ଠା ମିଳିଲା ନାହିଁ" : "Page Not Found"}
+      </h1>
+      <p className="text-sm text-muted">
+        {lang === "od"
+          ? "ଆପଣ ଖୋଜୁଥିବା ପୃଷ୍ଠା ଉପଲବ୍ଧ ନାହିଁ।"
+          : "The page you requested does not exist."}
+      </p>
+      <Link
+        to="/"
+        className="inline-flex min-h-[42px] items-center justify-center rounded-full bg-forest px-5 py-2 text-sm font-semibold text-white dark:text-[#0B1933] hover:opacity-95 transition-opacity"
+      >
+        {t.nav.home}
+      </Link>
+    </Card>
+  );
+}
+
 export function AppRouter() {
   return (
     <Suspense fallback={<RouteFallback />}>
@@ -49,6 +71,7 @@ export function AppRouter() {
         <Route path="/weather" element={<WeatherPage />} />
         <Route path="/utilities" element={<UtilitiesPage />} />
         <Route path="/mobile-nav-demo" element={<MobileNavDemoPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
   );

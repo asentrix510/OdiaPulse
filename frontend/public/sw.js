@@ -1,4 +1,4 @@
-/* OdiaPulse Service Worker — PWA Offline Shell & Web Push */
+/* OdiaPulse Service Worker: PWA Offline Shell & Web Push */
 
 const SHELL_CACHE = "odiapulse-shell-v1";
 const SHELL_ASSETS = ["/", "/manifest.webmanifest", "/icon.svg"];
