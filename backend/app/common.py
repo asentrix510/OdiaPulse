@@ -18,3 +18,5 @@ class HealthResponse(BaseModel):
     version: str
     environment: str
     database: str
+    cache: str = "memory"
+    scheduler: str = "disabled"

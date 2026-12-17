@@ -1,9 +1,10 @@
-"""Async SQLAlchemy 2.0 engine, session factory, and Base class."""
+"""Async SQLAlchemy 2.0 engine, pooling, SQLite WAL pragmas, and session factory."""
 
 from __future__ import annotations
 
-from typing import AsyncGenerator
+from typing import Any, AsyncGenerator, Dict
 
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
@@ -15,17 +16,37 @@ class Base(DeclarativeBase):
 
 
 settings = get_settings()
+_is_sqlite = settings.database_url.startswith("sqlite")
 
-connect_args = {}
-if settings.database_url.startswith("sqlite"):
-    connect_args = {"check_same_thread": False}
+engine_kwargs: Dict[str, Any] = {
+    "echo": False,
+    "future": True,
+}
 
-engine = create_async_engine(
-    settings.database_url,
-    echo=False,
-    future=True,
-    connect_args=connect_args,
-)
+if _is_sqlite:
+    engine_kwargs["connect_args"] = {"check_same_thread": False}
+else:
+    engine_kwargs.update(
+        pool_size=settings.db_pool_size,
+        max_overflow=settings.db_max_overflow,
+        pool_timeout=settings.db_pool_timeout,
+        pool_pre_ping=True,
+        pool_recycle=1800,
+    )
+
+engine = create_async_engine(settings.database_url, **engine_kwargs)
+
+if _is_sqlite:
+
+    @event.listens_for(engine.sync_engine, "connect")
+    def _configure_sqlite_pragmas(dbapi_connection: Any, _connection_record: Any) -> None:
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL;")
+        cursor.execute("PRAGMA synchronous=NORMAL;")
+        cursor.execute("PRAGMA foreign_keys=ON;")
+        cursor.execute("PRAGMA busy_timeout=5000;")
+        cursor.close()
+
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,

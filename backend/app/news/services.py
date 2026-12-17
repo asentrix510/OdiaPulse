@@ -5,19 +5,20 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from html import unescape
 from typing import Any, Dict, List, Optional
 
 import feedparser
 import httpx
-from sqlalchemy import and_, case, desc, or_, select
+from sqlalchemy import and_, case, delete, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common import BilingualText
 from app.config import get_settings
 from app.database.models import NewsArticleORM
+from app.http_client import acquire_http_client, get_with_retry
 from app.news.feeds import (
     CATEGORY_LABELS,
     NATIONAL_ONLY_SOURCES,
@@ -29,6 +30,7 @@ from app.news.feeds import (
 from app.news.schemas import NewsArticleResponse, NewsCategoryItem
 
 _TAG_RE = re.compile(r"<[^>]+>")
+_REFRESH_LOCK = asyncio.Lock()
 
 
 def _clean_html(raw: str) -> str:
@@ -83,13 +85,15 @@ async def _fetch_single_feed(
 ) -> List[Dict[str, Any]]:
     """Fetch and parse one RSS/Atom feed safely."""
     try:
-        resp = await client.get(
+        resp = await get_with_retry(
+            client,
             feed.url,
             headers={"User-Agent": "OdiaPulse/1.0 (+https://odiapulse.local)"},
+            retries=1,
         )
         if resp.status_code != 200:
             return []
-        parsed = feedparser.parse(resp.text)
+        parsed = await asyncio.to_thread(feedparser.parse, resp.text)
         articles: List[Dict[str, Any]] = []
         for entry in parsed.entries[:25]:
             link = (entry.get("link") or "").strip()
@@ -121,36 +125,51 @@ async def _fetch_single_feed(
         return []
 
 
+async def prune_old_news(db: AsyncSession, retention_days: int = 14) -> int:
+    """Delete expired non-fallback articles beyond retention_days."""
+    cutoff = datetime.now(timezone.utc) - timedelta(days=retention_days)
+    result = await db.execute(
+        delete(NewsArticleORM).where(
+            NewsArticleORM.is_fallback.is_(False),
+            NewsArticleORM.published_at < cutoff,
+        )
+    )
+    return int(result.rowcount or 0)
+
+
 async def refresh_news_feeds(db: AsyncSession) -> int:
     """Concurrently fetch all permitted RSS feeds and insert deduplicated articles."""
     settings = get_settings()
-    async with httpx.AsyncClient(
-        timeout=settings.http_timeout_seconds, follow_redirects=True
-    ) as client:
-        batches = await asyncio.gather(
-            *[_fetch_single_feed(client, f) for f in NEWS_FEEDS],
-            return_exceptions=False,
-        )
-
-    candidates = [item for batch in batches for item in batch]
-    if not candidates:
+    if _REFRESH_LOCK.locked():
         return 0
 
-    existing_urls = set((await db.execute(select(NewsArticleORM.url))).scalars().all())
-    existing_hashes = set((await db.execute(select(NewsArticleORM.title_hash))).scalars().all())
+    async with _REFRESH_LOCK:
+        async with acquire_http_client(httpx) as client:
+            batches = await asyncio.gather(
+                *[_fetch_single_feed(client, f) for f in NEWS_FEEDS],
+                return_exceptions=False,
+            )
 
-    inserted = 0
-    for item in candidates:
-        if item["url"] in existing_urls or item["title_hash"] in existing_hashes:
-            continue
-        existing_urls.add(item["url"])
-        existing_hashes.add(item["title_hash"])
-        db.add(NewsArticleORM(**item))
-        inserted += 1
+        candidates = [item for batch in batches for item in batch]
+        if not candidates:
+            return 0
 
-    if inserted:
-        await db.commit()
-    return inserted
+        existing_urls = set((await db.execute(select(NewsArticleORM.url))).scalars().all())
+        existing_hashes = set((await db.execute(select(NewsArticleORM.title_hash))).scalars().all())
+
+        inserted = 0
+        for item in candidates:
+            if item["url"] in existing_urls or item["title_hash"] in existing_hashes:
+                continue
+            existing_urls.add(item["url"])
+            existing_hashes.add(item["title_hash"])
+            db.add(NewsArticleORM(**item))
+            inserted += 1
+
+        pruned = await prune_old_news(db, retention_days=settings.news_retention_days)
+        if inserted or pruned:
+            await db.commit()
+        return inserted
 
 
 async def reclassify_existing_news(db: AsyncSession) -> None:
@@ -329,9 +348,10 @@ async def query_news(
             )
         )
 
-    all_rows = (await db.execute(stmt.order_by(*order_clauses))).scalars().all()
-
-    total = len(all_rows)
+    count_stmt = stmt.with_only_columns(func.count()).order_by(None)
+    total = int((await db.execute(count_stmt)).scalar_one() or 0)
     start = (page - 1) * page_size
-    sliced = all_rows[start : start + page_size]
-    return total, [_to_article_response(r) for r in sliced]
+    page_rows = (
+        await db.execute(stmt.order_by(*order_clauses).offset(start).limit(page_size))
+    ).scalars().all()
+    return total, [_to_article_response(r) for r in page_rows]

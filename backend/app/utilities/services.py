@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from datetime import datetime
 from typing import List
 
@@ -11,6 +13,10 @@ from app.cache import cache
 from app.calendar.engine.astronomy import IST
 from app.common import BilingualText
 from app.config import get_settings
+from app.http_client import acquire_http_client, get_with_retry
+
+logger = logging.getLogger("odiapulse.utilities")
+_CURRENCY_LOCK = asyncio.Lock()
 from app.utilities.schemas import (
     CurrencyRateItem,
     CurrencyRatesResponse,
@@ -177,49 +183,56 @@ async def get_currency_rates() -> CurrencyRatesResponse:
     """Fetch INR exchange rates from Frankfurter (ECB) API with caching and fallback."""
     settings = get_settings()
     cache_key = "utilities:currency:inr"
-    cached = cache.get(cache_key)
+    cached = await cache.aget_model(cache_key, CurrencyRatesResponse)
     if cached is not None:
         return cached
 
-    try:
-        async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
-            resp = await client.get(
-                "https://api.frankfurter.app/latest",
-                params={"from": "INR", "to": "USD,EUR,GBP,AED,SGD,JPY"},
-            )
-            resp.raise_for_status()
-            data = resp.json()
+    async with _CURRENCY_LOCK:
+        cached_again = await cache.aget_model(cache_key, CurrencyRatesResponse)
+        if cached_again is not None:
+            return cached_again
 
-        raw_rates = data.get("rates", {})
-        items: List[CurrencyRateItem] = []
-        for code in ("USD", "EUR", "GBP", "AED", "SGD", "JPY"):
-            rate = raw_rates.get(code)
-            if rate and rate > 0:
-                en_name, od_name = CURRENCY_NAMES[code]
-                items.append(
-                    CurrencyRateItem(
-                        code=code,
-                        name=BilingualText(en=en_name, od=od_name),
-                        inr_per_unit=round(1.0 / float(rate), 2),
-                    )
+        try:
+            async with acquire_http_client(httpx) as client:
+                resp = await get_with_retry(
+                    client,
+                    "https://api.frankfurter.app/latest",
+                    params={"from": "INR", "to": "USD,EUR,GBP,AED,SGD,JPY"},
                 )
-        result = CurrencyRatesResponse(
-            base="INR",
-            as_of_date=data.get("date", datetime.now(IST).date().isoformat()),
-            source="frankfurter_ecb",
-            is_fallback=False,
-            rates=items,
-        )
-        cache.set(cache_key, result, ttl_seconds=settings.utilities_cache_ttl_seconds)
-        return result
-    except Exception:
-        return CurrencyRatesResponse(
-            base="INR",
-            as_of_date=datetime.now(IST).date().isoformat(),
-            source="offline_unavailable",
-            is_fallback=True,
-            rates=[],
-        )
+                resp.raise_for_status()
+                data = resp.json()
+
+            raw_rates = data.get("rates", {})
+            items: List[CurrencyRateItem] = []
+            for code in ("USD", "EUR", "GBP", "AED", "SGD", "JPY"):
+                rate = raw_rates.get(code)
+                if rate and rate > 0:
+                    en_name, od_name = CURRENCY_NAMES[code]
+                    items.append(
+                        CurrencyRateItem(
+                            code=code,
+                            name=BilingualText(en=en_name, od=od_name),
+                            inr_per_unit=round(1.0 / float(rate), 2),
+                        )
+                    )
+            result = CurrencyRatesResponse(
+                base="INR",
+                as_of_date=data.get("date", datetime.now(IST).date().isoformat()),
+                source="frankfurter_ecb",
+                is_fallback=False,
+                rates=items,
+            )
+            await cache.aset_model(cache_key, result, ttl_seconds=settings.utilities_cache_ttl_seconds)
+            return result
+        except Exception as exc:
+            logger.warning("Frankfurter FX rates unavailable (%s); serving fallback", exc)
+            return CurrencyRatesResponse(
+                base="INR",
+                as_of_date=datetime.now(IST).date().isoformat(),
+                source="offline_unavailable",
+                is_fallback=True,
+                rates=[],
+            )
 
 
 async def get_utilities_overview(district_slug: str = "khordha") -> UtilityHubOverviewResponse:

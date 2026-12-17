@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
@@ -11,7 +13,11 @@ from app.cache import cache
 from app.calendar.engine.astronomy import IST, compute_sunrise_sunset
 from app.common import BilingualText
 from app.config import get_settings
+from app.http_client import acquire_http_client, get_with_retry
 from app.location.services import get_district_or_default
+
+logger = logging.getLogger("odiapulse.weather")
+_WEATHER_LOCKS: Dict[str, asyncio.Lock] = {}
 from app.weather.schemas import (
     AirQualityInfo,
     CurrentWeather,
@@ -175,145 +181,156 @@ async def get_weather_for_district(district_slug: Optional[str] = None) -> Weath
     settings = get_settings()
     district = get_district_or_default(district_slug)
     cache_key = f"weather:{district.slug}"
-    cached = cache.get(cache_key)
+    cached = await cache.aget_model(cache_key, WeatherResponse)
     if cached is not None:
         return cached
 
-    now_ist = datetime.now(IST)
-    sunrise_dt, sunset_dt = compute_sunrise_sunset(now_ist.date(), district.lat, district.lon)
+    lock = _WEATHER_LOCKS.setdefault(district.slug, asyncio.Lock())
+    async with lock:
+        cached_again = await cache.aget_model(cache_key, WeatherResponse)
+        if cached_again is not None:
+            return cached_again
 
-    try:
-        async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
-            fc_resp = await client.get(
-                "https://api.open-meteo.com/v1/forecast",
-                params={
-                    "latitude": district.lat,
-                    "longitude": district.lon,
-                    "current": "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m",
-                    "hourly": "temperature_2m,precipitation_probability,weather_code",
-                    "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max",
-                    "timezone": "Asia/Kolkata",
-                    "forecast_days": 7,
-                },
-            )
-            fc_resp.raise_for_status()
-            fc = fc_resp.json()
+        now_ist = datetime.now(IST)
+        sunrise_dt, sunset_dt = compute_sunrise_sunset(now_ist.date(), district.lat, district.lon)
 
-            aqi_data: Optional[AirQualityInfo] = None
-            try:
-                aq_resp = await client.get(
-                    "https://air-quality-api.open-meteo.com/v1/air-quality",
+        try:
+            async with acquire_http_client(httpx) as client:
+                fc_resp = await get_with_retry(
+                    client,
+                    "https://api.open-meteo.com/v1/forecast",
                     params={
                         "latitude": district.lat,
                         "longitude": district.lon,
-                        "current": "us_aqi,pm10,pm2_5",
+                        "current": "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m",
+                        "hourly": "temperature_2m,precipitation_probability,weather_code",
+                        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max",
                         "timezone": "Asia/Kolkata",
+                        "forecast_days": 7,
                     },
                 )
-                if aq_resp.status_code == 200:
-                    aq_cur = aq_resp.json().get("current", {})
-                    us_aqi = aq_cur.get("us_aqi")
-                    aqi_data = AirQualityInfo(
-                        us_aqi=int(us_aqi) if us_aqi is not None else None,
-                        pm2_5=aq_cur.get("pm2_5"),
-                        pm10=aq_cur.get("pm10"),
-                        category=_aqi_category(int(us_aqi) if us_aqi is not None else None),
+                fc_resp.raise_for_status()
+                fc = fc_resp.json()
+
+                aqi_data: Optional[AirQualityInfo] = None
+                try:
+                    aq_resp = await get_with_retry(
+                        client,
+                        "https://air-quality-api.open-meteo.com/v1/air-quality",
+                        params={
+                            "latitude": district.lat,
+                            "longitude": district.lon,
+                            "current": "us_aqi,pm10,pm2_5",
+                            "timezone": "Asia/Kolkata",
+                        },
+                        retries=1,
                     )
-            except Exception:
-                aqi_data = None
+                    if aq_resp.status_code == 200:
+                        aq_cur = aq_resp.json().get("current", {})
+                        us_aqi = aq_cur.get("us_aqi")
+                        aqi_data = AirQualityInfo(
+                            us_aqi=int(us_aqi) if us_aqi is not None else None,
+                            pm2_5=aq_cur.get("pm2_5"),
+                            pm10=aq_cur.get("pm10"),
+                            category=_aqi_category(int(us_aqi) if us_aqi is not None else None),
+                        )
+                except Exception as exc:
+                    logger.debug("AQI fetch failed for %s: %s", district.slug, exc)
+                    aqi_data = None
 
-        cur_raw = fc.get("current", {})
-        hourly_raw = fc.get("hourly", {})
-        daily_raw = fc.get("daily", {})
+            cur_raw = fc.get("current", {})
+            hourly_raw = fc.get("hourly", {})
+            daily_raw = fc.get("daily", {})
 
-        h_times = hourly_raw.get("time", [])
-        h_temps = hourly_raw.get("temperature_2m", [])
-        h_probs = hourly_raw.get("precipitation_probability", [])
-        h_codes = hourly_raw.get("weather_code", [])
+            h_times = hourly_raw.get("time", [])
+            h_temps = hourly_raw.get("temperature_2m", [])
+            h_probs = hourly_raw.get("precipitation_probability", [])
+            h_codes = hourly_raw.get("weather_code", [])
 
-        current_hour_prefix = now_ist.strftime("%Y-%m-%dT%H")
-        start_idx = 0
-        for idx, t_str in enumerate(h_times):
-            if t_str.startswith(current_hour_prefix):
-                start_idx = idx
-                break
+            current_hour_prefix = now_ist.strftime("%Y-%m-%dT%H")
+            start_idx = 0
+            for idx, t_str in enumerate(h_times):
+                if t_str.startswith(current_hour_prefix):
+                    start_idx = idx
+                    break
 
-        hourly_items: List[HourlyForecastItem] = []
-        for idx in range(start_idx, min(start_idx + 24, len(h_times))):
-            code = int(h_codes[idx]) if idx < len(h_codes) and h_codes[idx] is not None else 1
-            hourly_items.append(
-                HourlyForecastItem(
-                    time=h_times[idx],
-                    temperature_c=float(h_temps[idx]),
-                    rain_probability=int(h_probs[idx] or 0) if idx < len(h_probs) else 0,
-                    weather_code=code,
-                    condition=_wmo_text(code),
+            hourly_items: List[HourlyForecastItem] = []
+            for idx in range(start_idx, min(start_idx + 24, len(h_times))):
+                code = int(h_codes[idx]) if idx < len(h_codes) and h_codes[idx] is not None else 1
+                hourly_items.append(
+                    HourlyForecastItem(
+                        time=h_times[idx],
+                        temperature_c=float(h_temps[idx]),
+                        rain_probability=int(h_probs[idx] or 0) if idx < len(h_probs) else 0,
+                        weather_code=code,
+                        condition=_wmo_text(code),
+                    )
                 )
+
+            d_dates = daily_raw.get("time", [])
+            d_max = daily_raw.get("temperature_2m_max", [])
+            d_min = daily_raw.get("temperature_2m_min", [])
+            d_rain = daily_raw.get("precipitation_sum", [])
+            d_prob = daily_raw.get("precipitation_probability_max", [])
+            d_wind = daily_raw.get("wind_speed_10m_max", [])
+            d_codes = daily_raw.get("weather_code", [])
+
+            daily_items: List[DailyForecastItem] = []
+            for idx in range(len(d_dates)):
+                code = int(d_codes[idx]) if idx < len(d_codes) and d_codes[idx] is not None else 1
+                daily_items.append(
+                    DailyForecastItem(
+                        date=d_dates[idx],
+                        temp_max_c=float(d_max[idx]),
+                        temp_min_c=float(d_min[idx]),
+                        rain_probability=int(d_prob[idx] or 0) if idx < len(d_prob) else 0,
+                        precipitation_mm=float(d_rain[idx] or 0.0) if idx < len(d_rain) else 0.0,
+                        wind_speed_max_kmh=float(d_wind[idx] or 0.0) if idx < len(d_wind) else 0.0,
+                        weather_code=code,
+                        condition=_wmo_text(code),
+                    )
+                )
+
+            cur_code = int(cur_raw.get("weather_code", 1))
+            cur_rain_prob = (
+                hourly_items[0].rain_probability
+                if hourly_items
+                else (daily_items[0].rain_probability if daily_items else 0)
+            )
+            current_model = CurrentWeather(
+                temperature_c=float(cur_raw.get("temperature_2m", 28.0)),
+                feels_like_c=float(
+                    cur_raw.get("apparent_temperature", cur_raw.get("temperature_2m", 28.0))
+                ),
+                humidity_percent=int(cur_raw.get("relative_humidity_2m", 60)),
+                wind_speed_kmh=float(cur_raw.get("wind_speed_10m", 10.0)),
+                rain_probability=cur_rain_prob,
+                weather_code=cur_code,
+                condition=_wmo_text(cur_code),
+                sunrise=sunrise_dt.strftime("%H:%M"),
+                sunset=sunset_dt.strftime("%H:%M"),
             )
 
-        d_dates = daily_raw.get("time", [])
-        d_max = daily_raw.get("temperature_2m_max", [])
-        d_min = daily_raw.get("temperature_2m_min", [])
-        d_rain = daily_raw.get("precipitation_sum", [])
-        d_prob = daily_raw.get("precipitation_probability_max", [])
-        d_wind = daily_raw.get("wind_speed_10m_max", [])
-        d_codes = daily_raw.get("weather_code", [])
+            alerts = _derive_odisha_alerts(current_model, daily_items)
 
-        daily_items: List[DailyForecastItem] = []
-        for idx in range(len(d_dates)):
-            code = int(d_codes[idx]) if idx < len(d_codes) and d_codes[idx] is not None else 1
-            daily_items.append(
-                DailyForecastItem(
-                    date=d_dates[idx],
-                    temp_max_c=float(d_max[idx]),
-                    temp_min_c=float(d_min[idx]),
-                    rain_probability=int(d_prob[idx] or 0) if idx < len(d_prob) else 0,
-                    precipitation_mm=float(d_rain[idx] or 0.0) if idx < len(d_rain) else 0.0,
-                    wind_speed_max_kmh=float(d_wind[idx] or 0.0) if idx < len(d_wind) else 0.0,
-                    weather_code=code,
-                    condition=_wmo_text(code),
-                )
+            resp = WeatherResponse(
+                district_slug=district.slug,
+                district_name=BilingualText(en=district.name_en, od=district.name_od),
+                updated_at=now_ist,
+                source="open-meteo",
+                is_fallback=False,
+                current=current_model,
+                air_quality=aqi_data,
+                alerts=alerts,
+                hourly=hourly_items,
+                daily=daily_items,
             )
-
-        cur_code = int(cur_raw.get("weather_code", 1))
-        cur_rain_prob = (
-            hourly_items[0].rain_probability
-            if hourly_items
-            else (daily_items[0].rain_probability if daily_items else 0)
-        )
-        current_model = CurrentWeather(
-            temperature_c=float(cur_raw.get("temperature_2m", 28.0)),
-            feels_like_c=float(
-                cur_raw.get("apparent_temperature", cur_raw.get("temperature_2m", 28.0))
-            ),
-            humidity_percent=int(cur_raw.get("relative_humidity_2m", 60)),
-            wind_speed_kmh=float(cur_raw.get("wind_speed_10m", 10.0)),
-            rain_probability=cur_rain_prob,
-            weather_code=cur_code,
-            condition=_wmo_text(cur_code),
-            sunrise=sunrise_dt.strftime("%H:%M"),
-            sunset=sunset_dt.strftime("%H:%M"),
-        )
-
-        alerts = _derive_odisha_alerts(current_model, daily_items)
-
-        resp = WeatherResponse(
-            district_slug=district.slug,
-            district_name=BilingualText(en=district.name_en, od=district.name_od),
-            updated_at=now_ist,
-            source="open-meteo",
-            is_fallback=False,
-            current=current_model,
-            air_quality=aqi_data,
-            alerts=alerts,
-            hourly=hourly_items,
-            daily=daily_items,
-        )
-        cache.set(cache_key, resp, ttl_seconds=settings.weather_cache_ttl_seconds)
-        return resp
-    except Exception:
-        fallback = _build_fallback_weather(
-            district.slug, district.name_en, district.name_od, district.lat, district.lon
-        )
-        cache.set(cache_key, fallback, ttl_seconds=300)
-        return fallback
+            await cache.aset_model(cache_key, resp, ttl_seconds=settings.weather_cache_ttl_seconds)
+            return resp
+        except Exception as exc:
+            logger.warning("Open-Meteo unavailable for %s (%s); serving fallback", district.slug, exc)
+            fallback = _build_fallback_weather(
+                district.slug, district.name_en, district.name_od, district.lat, district.lon
+            )
+            await cache.aset_model(cache_key, fallback, ttl_seconds=300)
+            return fallback

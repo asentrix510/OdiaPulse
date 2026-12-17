@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import date, datetime, timedelta
 from typing import List, Optional
@@ -283,7 +284,8 @@ async def dispatch_due_push_notifications(db: AsyncSession) -> int:
 
             status = "sent"
             try:
-                webpush(
+                await asyncio.to_thread(
+                    webpush,
                     subscription_info={
                         "endpoint": sub.endpoint,
                         "keys": {"p256dh": sub.p256dh, "auth": sub.auth},
