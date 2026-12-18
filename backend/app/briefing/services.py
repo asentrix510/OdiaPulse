@@ -84,7 +84,11 @@ async def build_daily_briefing(
     upcoming = await get_upcoming_observances(db, from_date=d, days_ahead=14, include_lunar=True)
     _, headlines = await query_news(db, district=district.slug, page=1, page_size=5)
     weather_full = await weather_task
-    culture_media = await culture_media_task
+    try:
+        culture_media = await asyncio.wait_for(culture_media_task, timeout=2.0)
+    except Exception:
+        culture_media_task.cancel()
+        culture_media = None
 
     response = DailyBriefingResponse(
         generated_at=now_ist,
@@ -109,8 +113,9 @@ async def build_daily_briefing(
             topic=highlight.topic,
             title=BilingualText(en=highlight.title_en, od=highlight.title_od),
             body=BilingualText(en=highlight.body_en, od=highlight.body_od),
-            image_url=culture_media.image_url,
-            source_url=culture_media.source_url,
+            image_url=culture_media.image_url if culture_media else None,
+            source_url=culture_media.source_url if culture_media else None,
+            attribution=culture_media.attribution if culture_media else None,
         ),
     )
     cache.set(cache_key, response, ttl_seconds=120)

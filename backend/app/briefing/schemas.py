@@ -20,6 +20,7 @@ class CulturalHighlightResponse(BaseModel):
     body: BilingualText
     image_url: Optional[str] = None
     source_url: Optional[str] = None
+    attribution: Optional[str] = None
 
 
 class BriefingWeatherSummary(BaseModel):

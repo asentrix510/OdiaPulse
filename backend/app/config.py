@@ -60,6 +60,10 @@ class Settings(BaseSettings):
     # External HTTP timeout
     http_timeout_seconds: float = Field(default=10.0, gt=0)
 
+    # Optional stock photo API keys (Openverse + Wikimedia work without any key)
+    pexels_api_key: str = ""
+    unsplash_access_key: str = ""
+
     # Default Odisha locality (Khordha / Bhubaneswar)
     default_district_slug: str = "khordha"
 
