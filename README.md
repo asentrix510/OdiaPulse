@@ -82,8 +82,7 @@ OdiaPulse/
 ├── .github/workflows/ci.yml      # Automated backend pytest + frontend test & build CI
 ├── docker-compose.yml            # Full 5-container stack (postgres, redis, api, worker, web)
 ├── render.yaml                   # Render Blueprint specification
-├── DEPLOYMENT.md                 # Step-by-step cloud deployment guide
-└── prd.md                        # Product requirements document
+└── DEPLOYMENT.md                 # Step-by-step cloud deployment guide
 ```
 
 ---
