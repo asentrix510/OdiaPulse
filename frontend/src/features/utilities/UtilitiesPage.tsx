@@ -1,42 +1,24 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { motion } from "motion/react";
 import { Compass, ExternalLink, Phone } from "lucide-react";
+import { useCachedApi } from "../../hooks/useCachedApi.ts";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
-import { api } from "../../services/api.ts";
-import type { UtilityHubOverviewResponse } from "../../types/api.ts";
+import { api, apiPaths } from "../../services/api.ts";
 import { Card } from "../../components/ui/Card.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 
 export function UtilitiesPage() {
   const { lang, t, pick } = useLanguage();
   const { districtSlug } = useLocality();
-  const [data, setData] = useState<UtilityHubOverviewResponse | null>(null);
   const [schemeCat, setSchemeCat] = useState<string>("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data, loading, error } = useCachedApi(
+    apiPaths.utilitiesOverview(districtSlug),
+    () => api.getUtilitiesOverview(districtSlug),
+    t.utilities.loadError
+  );
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    api
-      .getUtilitiesOverview(districtSlug)
-      .then((res) => {
-        if (active) setData(res);
-      })
-      .catch(() => {
-        if (active) setError(t.utilities.loadError);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [districtSlug, t.utilities.loadError]);
-
-  if (loading) {
+  if (loading && !data) {
     return <PageSkeleton cards={4} />;
   }
 
@@ -260,12 +242,6 @@ export function UtilitiesPage() {
               </a>
             ))}
           </div>
-
-          {data.disclaimer && (
-            <p className="font-label text-xs text-muted pt-3 border-t border-ivory-border">
-              {pick(data.disclaimer)}
-            </p>
-          )}
         </Card>
       </div>
     </motion.div>

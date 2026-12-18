@@ -22,22 +22,173 @@ export function resolveApiBase(configured?: string): string {
 }
 
 const API_BASE = resolveApiBase(import.meta.env.VITE_API_BASE_URL);
+const STALE_WINDOW_MS = 15 * 60_000;
+const SESSION_PREFIX = "op:api:";
 
-async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const signal =
-    init?.signal ??
-    (typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
-      ? AbortSignal.timeout(15000)
-      : undefined);
-  const resp = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json" },
-    ...init,
-    signal,
-  });
-  if (!resp.ok) {
-    throw new Error(`API ${resp.status}: ${resp.statusText}`);
+interface CachedEntry<T> {
+  data: T;
+  expiresAt: number;
+  staleUntil: number;
+}
+
+const MEMORY_CACHE = new Map<string, CachedEntry<unknown>>();
+const IN_FLIGHT = new Map<string, Promise<unknown>>();
+
+// Pre-warm DNS + TLS connection to external API origin immediately at module load
+if (typeof document !== "undefined" && API_BASE.startsWith("http")) {
+  try {
+    const apiOrigin = new URL(API_BASE).origin;
+    if (
+      apiOrigin !== window.location.origin &&
+      !document.querySelector(`link[rel="preconnect"][href="${apiOrigin}"]`)
+    ) {
+      const link = document.createElement("link");
+      link.rel = "preconnect";
+      link.href = apiOrigin;
+      link.crossOrigin = "anonymous";
+      document.head.appendChild(link);
+    }
+  } catch {
+    // Ignore invalid URL in non-browser/test runtimes
   }
-  return resp.json() as Promise<T>;
+}
+
+function readCachedEntry<T>(path: string): CachedEntry<T> | null {
+  const now = Date.now();
+  const mem = MEMORY_CACHE.get(path) as CachedEntry<T> | undefined;
+  if (mem) {
+    if (now <= mem.staleUntil) return mem;
+    MEMORY_CACHE.delete(path);
+  }
+  if (typeof sessionStorage === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(`${SESSION_PREFIX}${path}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedEntry<T>;
+    if (now <= parsed.staleUntil) {
+      MEMORY_CACHE.set(path, parsed);
+      return parsed;
+    }
+    sessionStorage.removeItem(`${SESSION_PREFIX}${path}`);
+  } catch {
+    // Ignore corrupt or unavailable sessionStorage
+  }
+  return null;
+}
+
+function writeCachedEntry<T>(path: string, data: T, ttlMs: number): void {
+  const now = Date.now();
+  const entry: CachedEntry<T> = {
+    data,
+    expiresAt: now + ttlMs,
+    staleUntil: now + Math.max(ttlMs, STALE_WINDOW_MS),
+  };
+  MEMORY_CACHE.set(path, entry);
+  if (typeof sessionStorage === "undefined") return;
+  try {
+    sessionStorage.setItem(`${SESSION_PREFIX}${path}`, JSON.stringify(entry));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function peekApiCache<T>(path: string): { data: T; isFresh: boolean } | null {
+  const entry = readCachedEntry<T>(path);
+  if (!entry) return null;
+  return { data: entry.data, isFresh: Date.now() < entry.expiresAt };
+}
+
+export function invalidateApiCache(prefix?: string): void {
+  for (const key of Array.from(MEMORY_CACHE.keys())) {
+    if (!prefix || key.startsWith(prefix)) MEMORY_CACHE.delete(key);
+  }
+  if (typeof sessionStorage === "undefined") return;
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i);
+      if (k?.startsWith(SESSION_PREFIX)) {
+        const path = k.slice(SESSION_PREFIX.length);
+        if (!prefix || path.startsWith(prefix)) sessionStorage.removeItem(k);
+      }
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+async function requestJson<T>(
+  path: string,
+  init?: RequestInit & { cacheTtlMs?: number }
+): Promise<T> {
+  const { cacheTtlMs = 0, ...fetchInit } = init ?? {};
+  const method = (fetchInit.method ?? "GET").toUpperCase();
+  const isGet = method === "GET" && fetchInit.body === undefined;
+
+  if (isGet && cacheTtlMs > 0) {
+    const cached = peekApiCache<T>(path);
+    if (cached?.isFresh) {
+      return cached.data;
+    }
+    const existing = IN_FLIGHT.get(path) as Promise<T> | undefined;
+    if (existing) return existing;
+  }
+
+  // Only attach Content-Type when sending a JSON body so GETs stay CORS simple requests (no OPTIONS preflight)
+  const headers: HeadersInit | undefined =
+    fetchInit.body !== undefined
+      ? { "Content-Type": "application/json", ...(fetchInit.headers ?? {}) }
+      : fetchInit.headers;
+
+  const exec = (async (): Promise<T> => {
+    const fetchOnce = async () => {
+      const signal =
+        fetchInit.signal ??
+        (typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+          ? AbortSignal.timeout(25000)
+          : undefined);
+      return fetch(`${API_BASE}${path}`, {
+        ...fetchInit,
+        headers,
+        signal,
+      });
+    };
+
+    let resp: Response;
+    try {
+      resp = await fetchOnce();
+      if (isGet && (resp.status === 502 || resp.status === 503 || resp.status === 504)) {
+        if (import.meta.env.MODE !== "test") {
+          await new Promise((r) => setTimeout(r, 350));
+        }
+        resp = await fetchOnce();
+      }
+    } catch (err) {
+      if (!isGet || fetchInit.signal?.aborted) throw err;
+      if (import.meta.env.MODE !== "test") {
+        await new Promise((r) => setTimeout(r, 350));
+      }
+      resp = await fetchOnce();
+    }
+
+    if (!resp.ok) {
+      throw new Error(`API ${resp.status}: ${resp.statusText}`);
+    }
+    const data = (await resp.json()) as T;
+    if (isGet && cacheTtlMs > 0) {
+      writeCachedEntry(path, data, cacheTtlMs);
+    }
+    return data;
+  })();
+
+  if (isGet && cacheTtlMs > 0) {
+    IN_FLIGHT.set(path, exec);
+    try {
+      return await exec;
+    } finally {
+      IN_FLIGHT.delete(path);
+    }
+  }
+  return exec;
 }
 
 function toQuery(params: Record<string, string | number | boolean | undefined>): string {
@@ -49,47 +200,85 @@ function toQuery(params: Record<string, string | number | boolean | undefined>):
   return qs ? `?${qs}` : "";
 }
 
+export const apiPaths = {
+  districts: (params?: { region?: string; q?: string }) =>
+    `/locations/districts${toQuery(params ?? {})}`,
+  todayPanjika: (district?: string) => `/calendar/today${toQuery({ district })}`,
+  dayPanjika: (dateStr: string, district?: string) => `/calendar/day/${dateStr}${toQuery({ district })}`,
+  monthCalendar: (year: number, month: number, district?: string) =>
+    `/calendar/month/${year}/${month}${toQuery({ district })}`,
+  yearCalendar: (year: number, district?: string) => `/calendar/year/${year}${toQuery({ district })}`,
+  festivals: (params?: { category?: string; region?: string; q?: string }) =>
+    `/festivals${toQuery(params ?? {})}`,
+  upcomingObservances: (params?: { from_date?: string; days?: number; include_lunar?: boolean }) =>
+    `/festivals/upcoming${toQuery(params ?? {})}`,
+  festivalDetail: (slug: string) => `/festivals/${encodeURIComponent(slug)}`,
+  dailyBriefing: (params?: { district?: string; target_date?: string }) =>
+    `/briefing/today${toQuery(params ?? {})}`,
+  weather: (district?: string) => `/weather${toQuery({ district })}`,
+  news: (params?: { category?: string; district?: string; q?: string; page?: number; page_size?: number }) =>
+    `/news${toQuery(params ?? {})}`,
+  utilitiesOverview: (district?: string) => `/utilities/overview${toQuery({ district })}`,
+};
+
 export const api = {
   getDistricts: (params?: { region?: string; q?: string }) =>
-    requestJson<DistrictListResponse>(`/locations/districts${toQuery(params ?? {})}`),
+    requestJson<DistrictListResponse>(apiPaths.districts(params), { cacheTtlMs: 30 * 60_000 }),
 
   resolveCoordinates: (lat: number, lon: number) =>
-    requestJson<LocationResolveResponse>(`/locations/resolve${toQuery({ lat, lon })}`),
+    requestJson<LocationResolveResponse>(`/locations/resolve${toQuery({ lat, lon })}`, {
+      cacheTtlMs: 10 * 60_000,
+    }),
 
   getTodayPanjika: (district?: string) =>
-    requestJson<DailyPanjikaResponse>(`/calendar/today${toQuery({ district })}`),
+    requestJson<DailyPanjikaResponse>(apiPaths.todayPanjika(district), { cacheTtlMs: 10 * 60_000 }),
 
   getDayPanjika: (dateStr: string, district?: string) =>
-    requestJson<DailyPanjikaResponse>(`/calendar/day/${dateStr}${toQuery({ district })}`),
+    requestJson<DailyPanjikaResponse>(apiPaths.dayPanjika(dateStr, district), { cacheTtlMs: 10 * 60_000 }),
 
   getMonthCalendar: (year: number, month: number, district?: string) =>
-    requestJson<MonthlyCalendarResponse>(`/calendar/month/${year}/${month}${toQuery({ district })}`),
+    requestJson<MonthlyCalendarResponse>(apiPaths.monthCalendar(year, month, district), {
+      cacheTtlMs: 10 * 60_000,
+    }),
 
   getYearCalendar: (year: number, district?: string) =>
-    requestJson<AnnualCalendarResponse>(`/calendar/year/${year}${toQuery({ district })}`),
+    requestJson<AnnualCalendarResponse>(apiPaths.yearCalendar(year, district), {
+      cacheTtlMs: 10 * 60_000,
+    }),
 
   getFestivals: (params?: { category?: string; region?: string; q?: string }) =>
-    requestJson<FestivalListResponse>(`/festivals${toQuery(params ?? {})}`),
+    requestJson<FestivalListResponse>(apiPaths.festivals(params), { cacheTtlMs: 10 * 60_000 }),
 
   getUpcomingObservances: (params?: { from_date?: string; days?: number; include_lunar?: boolean }) =>
-    requestJson<UpcomingObservancesResponse>(`/festivals/upcoming${toQuery(params ?? {})}`),
+    requestJson<UpcomingObservancesResponse>(apiPaths.upcomingObservances(params), {
+      cacheTtlMs: 10 * 60_000,
+    }),
 
   getFestivalDetail: (slug: string) =>
-    requestJson<FestivalDetailResponse>(`/festivals/${encodeURIComponent(slug)}`),
+    requestJson<FestivalDetailResponse>(apiPaths.festivalDetail(slug), { cacheTtlMs: 10 * 60_000 }),
 
   getDailyBriefing: (params?: { district?: string; target_date?: string }) =>
-    requestJson<DailyBriefingResponse>(`/briefing/today${toQuery(params ?? {})}`),
+    requestJson<DailyBriefingResponse>(apiPaths.dailyBriefing(params), { cacheTtlMs: 90_000 }),
 
   getWeather: (district?: string) =>
-    requestJson<WeatherResponse>(`/weather${toQuery({ district })}`),
+    requestJson<WeatherResponse>(apiPaths.weather(district), { cacheTtlMs: 120_000 }),
 
   getNews: (params?: { category?: string; district?: string; q?: string; page?: number; page_size?: number }) =>
-    requestJson<NewsListResponse>(`/news${toQuery(params ?? {})}`),
+    requestJson<NewsListResponse>(apiPaths.news(params), { cacheTtlMs: 90_000 }),
 
-  refreshNews: () => requestJson<{ status: string; new_articles: number }>("/news/refresh", { method: "POST" }),
+  refreshNews: async () => {
+    const res = await requestJson<{ status: string; new_articles: number }>("/news/refresh", {
+      method: "POST",
+    });
+    invalidateApiCache("/news");
+    invalidateApiCache("/briefing");
+    return res;
+  },
 
   getVapidPublicKey: () =>
-    requestJson<{ configured: boolean; public_key: string | null }>("/notifications/vapid-public-key"),
+    requestJson<{ configured: boolean; public_key: string | null }>("/notifications/vapid-public-key", {
+      cacheTtlMs: 30 * 60_000,
+    }),
 
   subscribePush: (body: {
     endpoint: string;
@@ -104,8 +293,12 @@ export const api = {
     }),
 
   getUpcomingReminders: (params: Partial<NotificationPreferences> & { from_date?: string; days?: number }) =>
-    requestJson<UpcomingRemindersResponse>(`/notifications/upcoming-reminders${toQuery(params)}`),
+    requestJson<UpcomingRemindersResponse>(`/notifications/upcoming-reminders${toQuery(params)}`, {
+      cacheTtlMs: 60_000,
+    }),
 
   getUtilitiesOverview: (district?: string) =>
-    requestJson<UtilityHubOverviewResponse>(`/utilities/overview${toQuery({ district })}`),
+    requestJson<UtilityHubOverviewResponse>(apiPaths.utilitiesOverview(district), {
+      cacheTtlMs: 10 * 60_000,
+    }),
 };

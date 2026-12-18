@@ -7,6 +7,9 @@ import {
   getCachedDayPanjika,
   getCachedMonthCalendar,
   getCachedYearCalendar,
+  peekCachedDayPanjika,
+  peekCachedMonthCalendar,
+  peekCachedYearCalendar,
 } from "../../services/calendarCache.ts";
 import type {
   AnnualCalendarResponse,
@@ -47,15 +50,30 @@ export function CalendarPage() {
   const [viewYear, setViewYear] = useState<number>(() => Number(todayIso.slice(0, 4)));
   const [viewMonth, setViewMonth] = useState<number>(() => Number(todayIso.slice(5, 7)));
 
-  const [monthData, setMonthData] = useState<MonthlyCalendarResponse | null>(null);
-  const [dayData, setDayData] = useState<DailyPanjikaResponse | null>(null);
-  const [yearData, setYearData] = useState<AnnualCalendarResponse | null>(null);
+  const [monthData, setMonthData] = useState<MonthlyCalendarResponse | null>(() =>
+    peekCachedMonthCalendar(Number(todayIso.slice(0, 4)), Number(todayIso.slice(5, 7)), districtSlug)
+  );
+  const [dayData, setDayData] = useState<DailyPanjikaResponse | null>(() =>
+    peekCachedDayPanjika(todayIso, districtSlug)
+  );
+  const [yearData, setYearData] = useState<AnnualCalendarResponse | null>(() =>
+    peekCachedYearCalendar(Number(todayIso.slice(0, 4)), districtSlug)
+  );
   const [offlineUsed, setOfflineUsed] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(
+    () => !peekCachedMonthCalendar(Number(todayIso.slice(0, 4)), Number(todayIso.slice(5, 7)), districtSlug)
+  );
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (mode !== "monthly") return;
+    const hit = peekCachedMonthCalendar(viewYear, viewMonth, districtSlug);
+    if (hit) {
+      setMonthData(hit);
+      setLoading(false);
+      setError(null);
+      return;
+    }
     let active = true;
     setLoading(true);
     setError(null);
@@ -69,8 +87,8 @@ export function CalendarPage() {
         if (active)
           setError(
             lang === "od"
-              ? "ମାସିକ ଓଡ଼ିଆ କ୍ୟାଲେଣ୍ଡର ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।"
-              : "Could not load monthly Odia calendar. Ensure backend is running."
+              ? "ମାସିକ ଓଡ଼ିଆ କ୍ୟାଲେଣ୍ଡର ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+              : "Unable to load monthly Odia calendar right now. Please try again in a moment."
           );
       })
       .finally(() => {
@@ -83,6 +101,13 @@ export function CalendarPage() {
 
   useEffect(() => {
     if (mode !== "daily") return;
+    const hit = peekCachedDayPanjika(selectedDate, districtSlug);
+    if (hit) {
+      setDayData(hit);
+      setLoading(false);
+      setError(null);
+      return;
+    }
     let active = true;
     setLoading(true);
     setError(null);
@@ -96,8 +121,8 @@ export function CalendarPage() {
         if (active)
           setError(
             lang === "od"
-              ? "ଦୈନିକ ପାଞ୍ଜି ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।"
-              : "Could not load daily Panjika. Ensure backend is running."
+              ? "ଦୈନିକ ପାଞ୍ଜି ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+              : "Unable to load daily Panjika right now. Please try again in a moment."
           );
       })
       .finally(() => {
@@ -110,6 +135,13 @@ export function CalendarPage() {
 
   useEffect(() => {
     if (mode !== "annual") return;
+    const hit = peekCachedYearCalendar(viewYear, districtSlug);
+    if (hit) {
+      setYearData(hit);
+      setLoading(false);
+      setError(null);
+      return;
+    }
     let active = true;
     setLoading(true);
     setError(null);
@@ -123,8 +155,8 @@ export function CalendarPage() {
         if (active)
           setError(
             lang === "od"
-              ? "ବାର୍ଷିକ କ୍ୟାଲେଣ୍ଡର ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।"
-              : "Could not load annual calendar. Ensure backend is running."
+              ? "ବାର୍ଷିକ କ୍ୟାଲେଣ୍ଡର ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+              : "Unable to load annual calendar right now. Please try again in a moment."
           );
       })
       .finally(() => {

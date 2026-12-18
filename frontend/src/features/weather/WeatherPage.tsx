@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { AlertTriangle } from "lucide-react";
+import { useCachedApi } from "../../hooks/useCachedApi.ts";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
-import { api } from "../../services/api.ts";
-import type { WeatherResponse } from "../../types/api.ts";
+import { api, apiPaths } from "../../services/api.ts";
 import { getWeatherVisual } from "../../utils/weatherVisual.ts";
 import { Card } from "../../components/ui/Card.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
@@ -12,31 +11,13 @@ import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 export function WeatherPage() {
   const { lang, t, pick } = useLanguage();
   const { districtSlug } = useLocality();
-  const [weather, setWeather] = useState<WeatherResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: weather, loading, error } = useCachedApi(
+    apiPaths.weather(districtSlug),
+    () => api.getWeather(districtSlug),
+    t.weather.loadError
+  );
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    api
-      .getWeather(districtSlug)
-      .then((res) => {
-        if (active) setWeather(res);
-      })
-      .catch(() => {
-        if (active) setError(t.weather.loadError);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [districtSlug, t.weather.loadError]);
-
-  if (loading) {
+  if (loading && !weather) {
     return <PageSkeleton cards={4} />;
   }
 
@@ -88,7 +69,7 @@ export function WeatherPage() {
             {t.nav.weather}: {pick(weather.district_name)}
           </h1>
           <p className="text-xs text-muted">
-            {t.weather.sourceLabel}: {weather.source} • {t.weather.updatedLabel}:{" "}
+            {t.weather.updatedLabel}:{" "}
             {new Date(weather.updated_at).toLocaleTimeString(lang === "od" ? "or-IN" : "en-IN")}
           </p>
         </div>

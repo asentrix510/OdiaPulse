@@ -44,18 +44,22 @@ export function LocalityProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    api
-      .getDistricts()
-      .then((res) => {
-        if (active && res.districts.length > 0) {
-          setDistricts(res.districts);
-        }
-      })
-      .catch(() => {
-        // Keep DEFAULT_DISTRICT offline fallback silently
-      });
+    const syncDistricts = () => {
+      api
+        .getDistricts()
+        .then((res) => {
+          if (active && res.districts.length > 0) {
+            setDistricts(res.districts);
+          }
+        })
+        .catch(() => {
+          // Keep ODISHA_DISTRICTS_FALLBACK silently
+        });
+    };
+    const timer = window.setTimeout(syncDistricts, 1200);
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
   }, []);
 

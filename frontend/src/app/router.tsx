@@ -1,30 +1,38 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Link, Route, Routes } from "react-router-dom";
 import { Card } from "../components/ui/Card.tsx";
 import { useLanguage } from "../hooks/useLanguage.tsx";
 
+const loadDashboardPage = () => import("../features/dashboard/DashboardPage.tsx");
+const loadCalendarPage = () => import("../features/calendar/CalendarPage.tsx");
+const loadFestivalsPage = () => import("../features/festivals/FestivalsPage.tsx");
+const loadFestivalDetailPage = () => import("../features/festivals/FestivalDetailPage.tsx");
+const loadNewsPage = () => import("../features/news/NewsPage.tsx");
+const loadWeatherPage = () => import("../features/weather/WeatherPage.tsx");
+const loadUtilitiesPage = () => import("../features/utilities/UtilitiesPage.tsx");
+
 const DashboardPage = lazy(() =>
-  import("../features/dashboard/DashboardPage.tsx").then((m) => ({ default: m.DashboardPage }))
+  loadDashboardPage().then((m) => ({ default: m.DashboardPage }))
 );
 const CalendarPage = lazy(() =>
-  import("../features/calendar/CalendarPage.tsx").then((m) => ({ default: m.CalendarPage }))
+  loadCalendarPage().then((m) => ({ default: m.CalendarPage }))
 );
 const FestivalsPage = lazy(() =>
-  import("../features/festivals/FestivalsPage.tsx").then((m) => ({ default: m.FestivalsPage }))
+  loadFestivalsPage().then((m) => ({ default: m.FestivalsPage }))
 );
 const FestivalDetailPage = lazy(() =>
-  import("../features/festivals/FestivalDetailPage.tsx").then((m) => ({
+  loadFestivalDetailPage().then((m) => ({
     default: m.FestivalDetailPage,
   }))
 );
 const NewsPage = lazy(() =>
-  import("../features/news/NewsPage.tsx").then((m) => ({ default: m.NewsPage }))
+  loadNewsPage().then((m) => ({ default: m.NewsPage }))
 );
 const WeatherPage = lazy(() =>
-  import("../features/weather/WeatherPage.tsx").then((m) => ({ default: m.WeatherPage }))
+  loadWeatherPage().then((m) => ({ default: m.WeatherPage }))
 );
 const UtilitiesPage = lazy(() =>
-  import("../features/utilities/UtilitiesPage.tsx").then((m) => ({ default: m.UtilitiesPage }))
+  loadUtilitiesPage().then((m) => ({ default: m.UtilitiesPage }))
 );
 const MobileNavDemoPage = lazy(() =>
   import("../features/nav-demo/MobileNavDemoPage.tsx").then((m) => ({
@@ -60,6 +68,31 @@ function NotFoundPage() {
 }
 
 export function AppRouter() {
+  // Prefetch secondary page chunks cleanly during browser idle time
+  useEffect(() => {
+    const prefetch = () => {
+      void Promise.allSettled([
+        loadDashboardPage(),
+        loadCalendarPage(),
+        loadFestivalsPage(),
+        loadFestivalDetailPage(),
+        loadNewsPage(),
+        loadWeatherPage(),
+        loadUtilitiesPage(),
+      ]);
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === "function") {
+      const id = w.requestIdleCallback(prefetch, { timeout: 1500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(prefetch, 700);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>

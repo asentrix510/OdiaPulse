@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Flame, Search, X } from "lucide-react";
+import { useCachedApi, useDebouncedValue } from "../../hooks/useCachedApi.ts";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
-import { api } from "../../services/api.ts";
-import type { FestivalListItem, UpcomingObservanceItem } from "../../types/api.ts";
+import { api, apiPaths } from "../../services/api.ts";
 import { Card } from "../../components/ui/Card.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 
@@ -12,43 +12,35 @@ export function FestivalsPage() {
   const { lang, t, pick } = useLanguage();
   const [category, setCategory] = useState<string>("");
   const [query, setQuery] = useState("");
-  const [festivals, setFestivals] = useState<FestivalListItem[]>([]);
-  const [upcoming, setUpcoming] = useState<UpcomingObservanceItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const debouncedQuery = useDebouncedValue(query, 200);
+  const trimmedQuery = debouncedQuery.trim() || undefined;
+  const loadErrorMsg =
+    lang === "od"
+      ? "ପର୍ବପର୍ବାଣି ତଥ୍ୟ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି କିଛି ସମୟ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+      : "Unable to load festivals right now. Please try again in a moment.";
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    Promise.all([
-      api.getFestivals({
-        category: category || undefined,
-        q: query.trim() || undefined,
-      }),
-      api.getUpcomingObservances({ days: 45, include_lunar: true }),
-    ])
-      .then(([festRes, upRes]) => {
-        if (!active) return;
-        setFestivals(festRes.items);
-        setUpcoming(upRes.items.slice(0, 6));
-      })
-      .catch(() => {
-        if (active)
-          setError(
-            lang === "od"
-              ? "ପର୍ବପର୍ବାଣି ତଥ୍ୟ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ବ୍ୟାକେଣ୍ଡ୍ ଚାଲୁଛି କି ନାହିଁ ଯାଞ୍ଚ କରନ୍ତୁ।"
-              : "Could not load festivals. Ensure backend is running."
-          );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+  const festParams = { category: category || undefined, q: trimmedQuery };
+  const upcomingParams = { days: 45, include_lunar: true };
 
-    return () => {
-      active = false;
-    };
-  }, [category, query, lang]);
+  const {
+    data: festRes,
+    loading: festLoading,
+    error: festError,
+  } = useCachedApi(
+    apiPaths.festivals(festParams),
+    () => api.getFestivals(festParams),
+    loadErrorMsg
+  );
+  const { data: upRes } = useCachedApi(
+    apiPaths.upcomingObservances(upcomingParams),
+    () => api.getUpcomingObservances(upcomingParams),
+    loadErrorMsg
+  );
+
+  const festivals = festRes?.items ?? [];
+  const upcoming = upRes?.items.slice(0, 6) ?? [];
+  const loading = festLoading && !festRes;
+  const error = festError;
 
   const categories = [
     { key: "", label: t.festivals.allCategories },

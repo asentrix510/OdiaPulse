@@ -185,6 +185,8 @@ describe("DashboardPage Stitch Desktop Format", () => {
     expect(screen.getByText("Dhanistha")).toBeTruthy();
     expect(screen.getByText("26°C")).toBeTruthy();
     expect(screen.getByText("Morning Dispatches")).toBeTruthy();
+    expect(screen.getByText("Sambad English")).toBeTruthy();
+    expect(screen.queryByText(/Infrastructure/i)).toBeNull();
     expect(
       screen.getByText("Bhubaneswar Metro Phase-1 elevated corridor reaches Trisulia milestone".replace("elevated ", ""))
     ).toBeTruthy();

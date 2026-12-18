@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import {
   ArrowUpRight,
@@ -8,10 +8,11 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { useDebouncedValue } from "../../hooks/useCachedApi.ts";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
-import { api } from "../../services/api.ts";
-import type { NewsArticle, NewsCategoryItem } from "../../types/api.ts";
+import { api, apiPaths, invalidateApiCache, peekApiCache } from "../../services/api.ts";
+import type { NewsArticle, NewsCategoryItem, NewsListResponse } from "../../types/api.ts";
 import { Card } from "../../components/ui/Card.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 
@@ -22,41 +23,63 @@ export function NewsPage() {
   const [category, setCategory] = useState<string>("");
   const [districtOnly, setDistrictOnly] = useState<boolean>(true);
   const [query, setQuery] = useState<string>("");
+  const debouncedQuery = useDebouncedValue(query, 220);
   const [page, setPage] = useState<number>(1);
+  const [refreshTick, setRefreshTick] = useState<number>(0);
 
-  const [categories, setCategories] = useState<NewsCategoryItem[]>([]);
-  const [articles, setArticles] = useState<NewsArticle[]>([]);
-  const [total, setTotal] = useState<number>(0);
-  const [loading, setLoading] = useState<boolean>(true);
+  const pageSize = 12;
+  const newsParams = {
+    category: category || undefined,
+    district: category === "national" ? undefined : districtOnly ? districtSlug : undefined,
+    q: debouncedQuery.trim() || undefined,
+    page,
+    page_size: pageSize,
+  };
+  const cachePath = apiPaths.news(newsParams);
+  const initialHit = peekApiCache<NewsListResponse>(cachePath);
+
+  const [categories, setCategories] = useState<NewsCategoryItem[]>(() => initialHit?.data.categories ?? []);
+  const [articles, setArticles] = useState<NewsArticle[]>(() => initialHit?.data.articles ?? []);
+  const [total, setTotal] = useState<number>(() => initialHit?.data.total ?? 0);
+  const [loading, setLoading] = useState<boolean>(() => !initialHit);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  const pageSize = 12;
-
-  const loadNews = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await api.getNews({
-        category: category || undefined,
-        district: category === "national" ? undefined : districtOnly ? districtSlug : undefined,
-        q: query.trim() || undefined,
-        page,
-        page_size: pageSize,
-      });
-      setCategories(res.categories);
-      setArticles(res.articles);
-      setTotal(res.total);
-    } catch {
-      setError(t.news.loadError);
-    } finally {
-      setLoading(false);
-    }
-  }, [category, districtOnly, districtSlug, query, page, t.news.loadError]);
-
   useEffect(() => {
-    void loadNews();
-  }, [loadNews]);
+    const hit = refreshTick === 0 ? peekApiCache<NewsListResponse>(cachePath) : null;
+    if (hit) {
+      setCategories(hit.data.categories);
+      setArticles(hit.data.articles);
+      setTotal(hit.data.total);
+      setLoading(false);
+      setError(null);
+      if (hit.isFresh) return;
+    } else if (articles.length === 0) {
+      setLoading(true);
+    }
+
+    let active = true;
+    setError(null);
+    api
+      .getNews(newsParams)
+      .then((res) => {
+        if (!active) return;
+        setCategories(res.categories);
+        setArticles(res.articles);
+        setTotal(res.total);
+      })
+      .catch(() => {
+        if (active && !hit) setError(t.news.loadError);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cachePath, refreshTick, t.news.loadError]);
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -66,8 +89,9 @@ export function NewsPage() {
       } catch {
         // Production restricts manual RSS scraping via X-Admin-Key; still reload latest cached DB headlines
       }
+      invalidateApiCache("/news");
       setPage(1);
-      await loadNews();
+      setRefreshTick((n) => n + 1);
     } finally {
       setRefreshing(false);
     }

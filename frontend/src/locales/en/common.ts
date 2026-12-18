@@ -104,7 +104,7 @@ export const en = {
     panjikaTicker: "PANJIKA",
     rainTicker: "RAIN",
     alertTicker: "ALERT",
-    loadError: "Could not load daily briefing. Ensure backend is running on port 8000.",
+    loadError: "Unable to load daily briefing right now. Please try again in a moment.",
     unavailable: "Unavailable",
   },
   news: {
@@ -118,13 +118,13 @@ export const en = {
     noArticles: "No articles matched your filter.",
     pageLabel: "Page",
     ofLabel: "of",
-    loadError: "Could not load news feed. Ensure backend is running.",
+    loadError: "Unable to load news feed right now. Please try again in a moment.",
   },
   weather: {
     eyebrow: "WEATHER & AQI",
     sourceLabel: "Source",
     updatedLabel: "Last updated",
-    fallbackBadge: "Estimated Offline Fallback",
+    fallbackBadge: "Estimated Forecast",
     liveBadge: "Live Station Feed",
     currentConditions: "CURRENT CONDITIONS",
     feelsLike: "Feels like",
@@ -141,7 +141,7 @@ export const en = {
     next24Hours: "Next 24 Hours",
     sevenDayForecast: "7-Day Forecast",
     rainWord: "rain",
-    loadError: "Could not load weather forecast. Ensure backend is running.",
+    loadError: "Unable to load weather forecast right now. Please try again in a moment.",
   },
   utilities: {
     eyebrow: "CITIZEN SERVICES",
@@ -158,11 +158,11 @@ export const en = {
     currencyHeading: "Currency Exchange (INR)",
     asOf: "As of",
     rbiReference: "RBI Reference",
-    offlineFallbackReady: "Offline Fallback Ready",
+    offlineFallbackReady: "Cached Reference",
     liveReference: "Live Reference",
-    ratesUnavailable: "Exchange rates temporarily unavailable offline.",
+    ratesUnavailable: "Exchange rates temporarily unavailable.",
     agriHeading: "Agriculture, Mandi & Official Portals",
-    loadError: "Could not load utility hub. Ensure backend is running.",
+    loadError: "Unable to load utility hub right now. Please try again in a moment.",
   },
 } as const;
 

@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import {
@@ -8,10 +7,10 @@ import {
   Compass,
   Phone,
 } from "lucide-react";
+import { useCachedApi } from "../../hooks/useCachedApi.ts";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
-import { api } from "../../services/api.ts";
-import type { DailyBriefingResponse } from "../../types/api.ts";
+import { api, apiPaths } from "../../services/api.ts";
 import { getWeatherVisual } from "../../utils/weatherVisual.ts";
 import { Card } from "../../components/ui/Card.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
@@ -32,32 +31,13 @@ function normalizeGreeting(text: string): string {
 export function DashboardPage() {
   const { lang, t, pick } = useLanguage();
   const { districtSlug } = useLocality();
-  const [briefing, setBriefing] = useState<DailyBriefingResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: briefing, loading, error } = useCachedApi(
+    apiPaths.dailyBriefing({ district: districtSlug }),
+    () => api.getDailyBriefing({ district: districtSlug }),
+    t.briefing.loadError
+  );
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    api
-      .getDailyBriefing({ district: districtSlug })
-      .then((res) => {
-        if (active) setBriefing(res);
-      })
-      .catch(() => {
-        if (active) setError(t.briefing.loadError);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [districtSlug, t.briefing.loadError]);
-
-  if (loading) {
+  if (loading && !briefing) {
     return <PageSkeleton cards={4} />;
   }
 
@@ -188,6 +168,8 @@ export function DashboardPage() {
           <img
             src="/images/briefing/konark-wheel.jpg"
             alt="Konark Sun Temple carved stone wheel in golden hour sunlight"
+            decoding="async"
+            fetchPriority="high"
             onError={(e) => {
               e.currentTarget.style.display = "none";
             }}
@@ -411,6 +393,7 @@ export function DashboardPage() {
             <img
               src={weatherVisual.image}
               alt={weatherVisual.alt}
+              decoding="async"
               onError={(e) => {
                 e.currentTarget.style.display = "none";
               }}
@@ -477,7 +460,7 @@ export function DashboardPage() {
               >
                 <div className="min-w-0">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-forest/90 block">
-                    {pick(article.category_label)} • {article.source_name}
+                    {article.source_name}
                   </span>
                   <h3 className="text-base font-bold text-charcoal group-hover:text-forest transition-colors mt-1 leading-snug">
                     {article.title}

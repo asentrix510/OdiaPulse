@@ -17,6 +17,7 @@ interface CacheEntry<T> {
 }
 
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+const MEMORY_CALENDAR_CACHE = new Map<string, CacheEntry<unknown>>();
 
 function openCalendarDb(): Promise<IDBDatabase | null> {
   if (typeof window === "undefined" || !("indexedDB" in window)) {
@@ -81,15 +82,23 @@ async function fetchWithIdbCache<T>(
   key: string,
   fetcher: () => Promise<T>
 ): Promise<CachedResult<T>> {
+  const memKey = `${store}:${key}`;
+  const mem = MEMORY_CALENDAR_CACHE.get(memKey) as CacheEntry<T> | undefined;
+  if (mem && Date.now() - mem.savedAt < SIX_HOURS_MS) {
+    return { data: mem.data, fromOfflineCache: false };
+  }
+
   const cached = await idbGet<T>(store, key);
   const isFresh = cached !== null && Date.now() - cached.savedAt < SIX_HOURS_MS;
 
   if (isFresh && cached) {
+    MEMORY_CALENDAR_CACHE.set(memKey, cached);
     return { data: cached.data, fromOfflineCache: false };
   }
 
   try {
     const fresh = await fetcher();
+    MEMORY_CALENDAR_CACHE.set(memKey, { key, data: fresh, savedAt: Date.now() });
     await idbPut(store, key, fresh);
     return { data: fresh, fromOfflineCache: false };
   } catch (err) {
@@ -98,6 +107,31 @@ async function fetchWithIdbCache<T>(
     }
     throw err;
   }
+}
+
+export function peekCachedDayPanjika(dateStr: string, districtSlug: string): DailyPanjikaResponse | null {
+  const entry = MEMORY_CALENDAR_CACHE.get(`daily_panjika:${dateStr}:${districtSlug}`) as
+    | CacheEntry<DailyPanjikaResponse>
+    | undefined;
+  return entry ? entry.data : null;
+}
+
+export function peekCachedMonthCalendar(
+  year: number,
+  month: number,
+  districtSlug: string
+): MonthlyCalendarResponse | null {
+  const entry = MEMORY_CALENDAR_CACHE.get(`monthly_calendar:${year}-${month}:${districtSlug}`) as
+    | CacheEntry<MonthlyCalendarResponse>
+    | undefined;
+  return entry ? entry.data : null;
+}
+
+export function peekCachedYearCalendar(year: number, districtSlug: string): AnnualCalendarResponse | null {
+  const entry = MEMORY_CALENDAR_CACHE.get(`annual_calendar:${year}:${districtSlug}`) as
+    | CacheEntry<AnnualCalendarResponse>
+    | undefined;
+  return entry ? entry.data : null;
 }
 
 export function getCachedDayPanjika(

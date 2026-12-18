@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -9,47 +8,26 @@ import {
   MapPin,
   Utensils,
 } from "lucide-react";
+import { useCachedApi } from "../../hooks/useCachedApi.ts";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
-import { api } from "../../services/api.ts";
-import type { FestivalDetailResponse } from "../../types/api.ts";
+import { api, apiPaths } from "../../services/api.ts";
 import { Card } from "../../components/ui/Card.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 
 export function FestivalDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const { lang, t, pick } = useLanguage();
-  const [detail, setDetail] = useState<FestivalDetailResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const errorMsg =
+    lang === "od"
+      ? "ପର୍ବ ବିବରଣୀ ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ ନାହିଁ।"
+      : "Festival details could not be loaded right now.";
+  const { data: detail, loading, error } = useCachedApi(
+    slug ? apiPaths.festivalDetail(slug) : null,
+    () => api.getFestivalDetail(slug!),
+    errorMsg
+  );
 
-  useEffect(() => {
-    if (!slug) return;
-    let active = true;
-    setLoading(true);
-    setError(null);
-    api
-      .getFestivalDetail(slug)
-      .then((res) => {
-        if (active) setDetail(res);
-      })
-      .catch(() => {
-        if (active)
-          setError(
-            lang === "od"
-              ? "ପର୍ବ ବିବରଣୀ ମିଳିଲା ନାହିଁ କିମ୍ବା ବ୍ୟାକେଣ୍ଡ୍ ଉପଲବ୍ଧ ନାହିଁ।"
-              : "Festival not found or backend unavailable."
-          );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [slug, lang]);
-
-  if (loading) {
+  if (loading && !detail) {
     return <PageSkeleton cards={4} />;
   }
 
