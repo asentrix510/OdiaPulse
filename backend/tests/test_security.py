@@ -25,6 +25,9 @@ def test_settings_normalizes_postgres_url_and_cors_slashes() -> None:
     s2 = Settings(database_url="postgresql://user:pass@db.supabase.co:5432/postgres")
     assert s2.database_url == "postgresql+psycopg://user:pass@db.supabase.co:5432/postgres"
 
+    s3 = Settings(vapid_private_key="'-----BEGIN PRIVATE KEY-----\\nABC\\n-----END PRIVATE KEY-----'")
+    assert s3.vapid_private_key == "-----BEGIN PRIVATE KEY-----\nABC\n-----END PRIVATE KEY-----"
+
 
 async def test_admin_key_protects_news_refresh(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch

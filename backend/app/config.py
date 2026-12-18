@@ -76,6 +76,19 @@ class Settings(BaseSettings):
             return "postgresql+psycopg://" + url[len("postgresql://") :]
         return url
 
+    @field_validator("vapid_private_key", mode="before")
+    @classmethod
+    def _normalize_vapid_pem(cls, value: object) -> object:
+        """Accept both multiline PEM and escaped single-line PEM strings from env UIs."""
+        if not isinstance(value, str):
+            return value
+        cleaned = value.strip()
+        if (cleaned.startswith("'") and cleaned.endswith("'")) or (
+            cleaned.startswith('"') and cleaned.endswith('"')
+        ):
+            cleaned = cleaned[1:-1]
+        return cleaned.replace("\\n", "\n").strip()
+
     @field_validator("expose_docs", "log_json", mode="before")
     @classmethod
     def _empty_str_to_none(cls, value: object) -> object:
