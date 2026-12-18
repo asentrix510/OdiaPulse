@@ -14,6 +14,7 @@ import { api, apiPaths } from "../../services/api.ts";
 import { useRotatingMedia, type MediaAsset } from "../../utils/districtMedia.ts";
 import { getWeatherVisual } from "../../utils/weatherVisual.ts";
 import { Card } from "../../components/ui/Card.tsx";
+import { DistrictPlacesFooter } from "../../components/common/DistrictPlacesFooter.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 
 function normalizeGreeting(text: string): string {
@@ -557,7 +558,7 @@ export function DashboardPage() {
                   className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-medium text-white/90">
-                  Wikimedia Commons
+                  {cultural_highlight.attribution || "Wikimedia Commons"}
                 </span>
               </a>
             )}
@@ -666,6 +667,9 @@ export function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* 5. 10 Popular Places to Visit in Selected District (Daily Briefing only) */}
+      <DistrictPlacesFooter />
     </motion.div>
   );
 }

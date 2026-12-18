@@ -29,7 +29,7 @@ export function DistrictPlacesFooter() {
           ? `${districtName} ରେ ବୁଲିବା ପାଇଁ ୧୦ଟି ପ୍ରସିଦ୍ଧ ସ୍ଥାନ`
           : `10 popular places to visit in ${districtName}`
       }
-      className="mx-auto w-full max-w-7xl px-4 sm:px-6 pb-8 lg:pb-10"
+      className="pt-2"
     >
       <div className="rounded-3xl bg-ivory-card border border-ivory-border p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-ivory-border pb-3.5">
@@ -48,8 +48,8 @@ export function DistrictPlacesFooter() {
           </div>
           <span className="text-[11px] font-medium text-muted">
             {lang === "od"
-              ? "ଫଟୋ: Wikimedia Commons (କପିରାଇଟ୍-ମୁକ୍ତ / CC)"
-              : "Photos: Wikimedia Commons (CC / Public Domain)"}
+              ? "କପିରାଇଟ୍-ମୁକ୍ତ / CC ଫଟୋ"
+              : "Licensed CC / Public Domain Photos"}
           </span>
         </div>
 

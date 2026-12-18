@@ -390,6 +390,7 @@ export interface DailyBriefingResponse {
     body: BilingualText;
     image_url?: string | null;
     source_url?: string | null;
+    attribution?: string | null;
   };
 }
 
