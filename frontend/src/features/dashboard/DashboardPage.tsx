@@ -11,6 +11,7 @@ import { useCachedApi } from "../../hooks/useCachedApi.ts";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
 import { api, apiPaths } from "../../services/api.ts";
+import { useRotatingMedia, type MediaAsset } from "../../utils/districtMedia.ts";
 import { getWeatherVisual } from "../../utils/weatherVisual.ts";
 import { Card } from "../../components/ui/Card.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
@@ -36,6 +37,39 @@ export function DashboardPage() {
     () => api.getDailyBriefing({ district: districtSlug }),
     t.briefing.loadError
   );
+  const { data: placesRes } = useCachedApi(
+    apiPaths.districtPlaces(districtSlug),
+    () => api.getDistrictPlaces(districtSlug),
+    ""
+  );
+  const { data: festivalMediaRes } = useCachedApi(
+    apiPaths.festivalMedia(),
+    () => api.getFestivalMedia(),
+    ""
+  );
+
+  const heroPool: MediaAsset[] = (placesRes?.places ?? [])
+    .filter((p) => Boolean(p.image_url))
+    .slice(0, 6)
+    .map((p) => ({
+      src: p.image_url as string,
+      alt: p.name.en,
+      captionEn: p.name.en,
+      captionOd: p.name.od,
+      sourceUrl: p.source_url,
+    }));
+  const festivalPool: MediaAsset[] = (festivalMediaRes?.items ?? [])
+    .filter((item) => Boolean(item.image_url))
+    .map((item) => ({
+      src: item.image_url as string,
+      alt: item.title,
+      captionEn: item.title,
+      captionOd: item.title,
+      sourceUrl: item.source_url,
+    }));
+
+  const heroMedia = useRotatingMedia(heroPool, 9_000, districtSlug);
+  const festivalMedia = useRotatingMedia(festivalPool, 11_000, "festival");
 
   if (loading && !briefing) {
     return <PageSkeleton cards={4} />;
@@ -163,19 +197,23 @@ export function DashboardPage() {
           </div>
         </div>
 
-        {/* Right 5 Cols: Heritage Konark Frame + Today's Odia Panjika Summary Block */}
+        {/* Right 5 Cols: Heritage District Photo + Today's Odia Panjika Summary Block */}
         <div className="lg:col-span-5 relative overflow-hidden rounded-3xl min-h-[340px] lg:min-h-[390px] border border-ivory-border flex flex-col justify-between p-6 text-white shadow-sm">
-          <img
-            src="/images/briefing/konark-wheel.jpg"
-            alt="Konark Sun Temple carved stone wheel in golden hour sunlight"
-            decoding="async"
-            fetchPriority="high"
-            onError={(e) => {
-              e.currentTarget.style.display = "none";
-            }}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="absolute inset-0 hero-indigo-grad opacity-80" />
+          {heroMedia.current && (
+            <img
+              key={heroMedia.current.src}
+              src={heroMedia.current.src}
+              alt={heroMedia.current.alt}
+              decoding="async"
+              fetchPriority="high"
+              referrerPolicy="no-referrer"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
+          <div className="absolute inset-0 hero-indigo-grad opacity-65" />
           <Compass
             className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 text-white/15 chakra-spin"
             strokeWidth={0.85}
@@ -193,25 +231,55 @@ export function DashboardPage() {
             </span>
           </div>
 
-          <Link
-            to="/calendar"
-            className="relative z-10 rounded-2xl bg-black/40 hover:bg-black/50 transition-colors border border-white/20 p-4 flex flex-col gap-1"
-          >
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
-              {t.briefing.todaysPanjika}
-            </span>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-display text-xl sm:text-2xl font-bold text-white">
-                {panjikaDisplay}
+          <div className="relative z-10 flex flex-col gap-2">
+            {heroMedia.current && (
+              <div className="flex items-center justify-between gap-2">
+                <a
+                  href={heroMedia.current.sourceUrl ?? "#"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full bg-black/45 border border-white/20 px-2.5 py-0.5 text-[11px] font-medium text-white/90 hover:bg-black/65 transition-colors"
+                >
+                  {lang === "od" ? heroMedia.current.captionOd : heroMedia.current.captionEn}
+                </a>
+                {heroPool.length > 1 && (
+                  <div className="flex items-center gap-1.5" role="group" aria-label="Change district landmark photo">
+                    {heroPool.map((item, idx) => (
+                      <button
+                        key={item.src}
+                        type="button"
+                        onClick={() => heroMedia.select(idx)}
+                        aria-label={item.captionEn}
+                        className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                          idx === heroMedia.index ? "w-4 bg-white" : "w-1.5 bg-white/50 hover:bg-white/80"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <Link
+              to="/calendar"
+              className="rounded-2xl bg-black/40 hover:bg-black/50 transition-colors border border-white/20 p-4 flex flex-col gap-1"
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
+                {t.briefing.todaysPanjika}
               </span>
-              <span className="font-mono text-xs sm:text-sm text-white/90">
-                {pick(panjika.paksha)}
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-display text-xl sm:text-2xl font-bold text-white">
+                  {panjikaDisplay}
+                </span>
+                <span className="font-mono text-xs sm:text-sm text-white/90">
+                  {pick(panjika.paksha)}
+                </span>
+              </div>
+              <span className="font-odia text-sm text-white/90">
+                {pick(panjika.tithi)} • {pick(panjika.nakshatra)}
               </span>
-            </div>
-            <span className="font-odia text-sm text-white/90">
-              {pick(panjika.tithi)} • {pick(panjika.nakshatra)}
-            </span>
-          </Link>
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -472,30 +540,67 @@ export function DashboardPage() {
           </div>
 
           {/* Daily Cultural Highlight */}
-          <div className="rounded-3xl p-6 bg-ivory-muted border border-ivory-border flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="px-3 py-1 rounded-full bg-forest-soft text-forest text-[11px] font-semibold uppercase tracking-wider">
-                {t.briefing.culturalHighlight}
-                {lang === "en" ? ` • ${cultural_highlight.topic}` : ""}
-              </span>
-              <span className="font-mono text-xs text-muted">
-                {t.briefing.odishaHeritage}
-              </span>
+          <div className="rounded-3xl overflow-hidden bg-ivory-muted border border-ivory-border grid grid-cols-1 sm:grid-cols-12">
+            {cultural_highlight.image_url && (
+              <a
+                href={cultural_highlight.source_url ?? "#"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="sm:col-span-5 relative min-h-[180px] bg-black/10 block overflow-hidden group"
+              >
+                <img
+                  src={cultural_highlight.image_url}
+                  alt={pick(cultural_highlight.title)}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-medium text-white/90">
+                  Wikimedia Commons
+                </span>
+              </a>
+            )}
+            <div
+              className={`${
+                cultural_highlight.image_url ? "sm:col-span-7" : "sm:col-span-12"
+              } p-6 flex flex-col justify-center gap-2`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="px-3 py-1 rounded-full bg-forest-soft text-forest text-[11px] font-semibold uppercase tracking-wider">
+                  {t.briefing.culturalHighlight}
+                  {lang === "en" ? ` • ${cultural_highlight.topic}` : ""}
+                </span>
+                <span className="font-mono text-xs text-muted">
+                  {t.briefing.odishaHeritage}
+                </span>
+              </div>
+              <h3 className="font-display text-xl font-bold text-charcoal">
+                {pick(cultural_highlight.title)}
+              </h3>
+              <p className="text-sm sm:text-[15px] text-muted leading-relaxed">
+                {pick(cultural_highlight.body)}
+              </p>
             </div>
-            <h3 className="font-display text-xl font-bold text-charcoal">
-              {pick(cultural_highlight.title)}
-            </h3>
-            <p className="text-sm sm:text-[15px] text-muted leading-relaxed">
-              {pick(cultural_highlight.body)}
-            </p>
           </div>
         </div>
 
         {/* Right 5 Cols: Next Observance + Upcoming Events */}
         <div className="lg:col-span-5 flex flex-col gap-5">
           {next_observance && (
-            <div className="rounded-3xl coral-amber-grad p-6 text-white flex flex-col gap-2.5 shadow-sm">
-              <div className="flex items-center justify-between gap-2">
+            <div className="relative overflow-hidden rounded-3xl coral-amber-grad p-6 text-white flex flex-col gap-2.5 shadow-sm">
+              {festivalMedia.current && (
+                <img
+                  key={festivalMedia.current.src}
+                  src={festivalMedia.current.src}
+                  alt={festivalMedia.current.alt}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="absolute inset-0 h-full w-full object-cover opacity-30"
+                />
+              )}
+              <div className="relative z-10 flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-white/90">
                   {t.briefing.upcomingObservance}
                 </span>
@@ -507,21 +612,21 @@ export function DashboardPage() {
                     : `${next_observance.days_remaining} ${t.common.daysLeft}`}
                 </span>
               </div>
-              <h3 className="font-display text-2xl font-bold text-white">
+              <h3 className="relative z-10 font-display text-2xl font-bold text-white">
                 {pick(next_observance.name)}
               </h3>
-              <p className="font-odia text-sm text-white/90">
+              <p className="relative z-10 font-odia text-sm text-white/90">
                 {lang === "en" ? `${next_observance.name.od} • ` : ""}
                 {next_observance.event_date}
               </p>
               {next_observance.tithi_window && (
-                <p className="font-mono text-xs sm:text-sm text-white/85">
+                <p className="relative z-10 font-mono text-xs sm:text-sm text-white/85">
                   {pick(next_observance.tithi_window.display)}
                 </p>
               )}
               <Link
                 to={`/festivals/${next_observance.slug}`}
-                className="mt-2 self-start inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-[#0F172A] hover:bg-white/90 transition-colors"
+                className="relative z-10 mt-2 self-start inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-[#0F172A] hover:bg-white/90 transition-colors"
               >
                 <span>{t.briefing.viewObservanceGuide}</span>
                 <ArrowRight className="h-3.5 w-3.5" />

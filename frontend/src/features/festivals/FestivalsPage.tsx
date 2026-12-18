@@ -5,6 +5,7 @@ import { ArrowRight, Flame, Search, X } from "lucide-react";
 import { useCachedApi, useDebouncedValue } from "../../hooks/useCachedApi.ts";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { api, apiPaths } from "../../services/api.ts";
+import { useRotatingMedia, type MediaAsset } from "../../utils/districtMedia.ts";
 import { Card } from "../../components/ui/Card.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
 
@@ -36,6 +37,22 @@ export function FestivalsPage() {
     () => api.getUpcomingObservances(upcomingParams),
     loadErrorMsg
   );
+
+  const { data: festivalMediaRes } = useCachedApi(
+    apiPaths.festivalMedia(),
+    () => api.getFestivalMedia(),
+    ""
+  );
+  const festivalPool: MediaAsset[] = (festivalMediaRes?.items ?? [])
+    .filter((item) => Boolean(item.image_url))
+    .map((item) => ({
+      src: item.image_url as string,
+      alt: item.title,
+      captionEn: item.title,
+      captionOd: item.title,
+      sourceUrl: item.source_url,
+    }));
+  const festivalMedia = useRotatingMedia(festivalPool, 10_000, "festivals-hub");
 
   const festivals = festRes?.items ?? [];
   const upcoming = upRes?.items.slice(0, 6) ?? [];
@@ -120,7 +137,7 @@ export function FestivalsPage() {
                 <Link
                   key={`${item.slug}-${item.event_date}`}
                   to={`/festivals/${item.slug}`}
-                  className={`group rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-2.5 transition-transform hover:-translate-y-0.5 ${
+                  className={`relative overflow-hidden group rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-2.5 transition-transform hover:-translate-y-0.5 ${
                     isCoral
                       ? "coral-amber-grad text-white"
                       : isIndigo
@@ -128,7 +145,17 @@ export function FestivalsPage() {
                       : "bg-ivory-card border border-ivory-border text-charcoal hover:border-forest/40"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  {isGradientCard && festivalPool.length > 0 && (
+                    <img
+                      src={festivalPool[(festivalMedia.index + idx) % festivalPool.length].src}
+                      alt={festivalPool[(festivalMedia.index + idx) % festivalPool.length].alt}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 h-full w-full object-cover opacity-30 group-hover:scale-105 transition-transform duration-500"
+                    />
+                  )}
+                  <div className="relative z-10 flex items-center justify-between gap-2">
                     <span
                       className={`font-label text-[11px] font-semibold uppercase tracking-wider ${
                         isGradientCard ? "text-white/85" : "text-forest"
@@ -150,7 +177,7 @@ export function FestivalsPage() {
                   </div>
 
                   <h3
-                    className={`font-display text-lg sm:text-xl font-bold leading-snug ${
+                    className={`relative z-10 font-display text-lg sm:text-xl font-bold leading-snug ${
                       isGradientCard ? "text-white" : "text-charcoal group-hover:text-forest"
                     }`}
                   >
@@ -158,7 +185,7 @@ export function FestivalsPage() {
                   </h3>
 
                   <p
-                    className={`font-mono text-xs ${
+                    className={`relative z-10 font-mono text-xs ${
                       isGradientCard ? "text-white/90" : "text-muted"
                     }`}
                   >

@@ -146,6 +146,13 @@ const MOCK_BRIEFING: DailyBriefingResponse = {
 beforeEach(() => {
   vi.spyOn(api, "getDistricts").mockResolvedValue({ total: 0, districts: [] });
   vi.spyOn(api, "getDailyBriefing").mockResolvedValue(MOCK_BRIEFING);
+  vi.spyOn(api, "getDistrictPlaces").mockResolvedValue({
+    district_slug: "khordha",
+    district_name: { en: "Khordha", od: "ଖୋର୍ଦ୍ଧା" },
+    total: 0,
+    places: [],
+  });
+  vi.spyOn(api, "getFestivalMedia").mockResolvedValue({ items: [] });
 });
 
 afterEach(() => {

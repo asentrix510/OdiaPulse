@@ -388,5 +388,33 @@ export interface DailyBriefingResponse {
     topic: string;
     title: BilingualText;
     body: BilingualText;
+    image_url?: string | null;
+    source_url?: string | null;
   };
+}
+
+export interface DistrictPlaceItem {
+  name: BilingualText;
+  wiki_title: string;
+  image_url: string | null;
+  source_url: string;
+  attribution: string;
+}
+
+export interface DistrictPlacesResponse {
+  district_slug: string;
+  district_name: BilingualText;
+  total: number;
+  places: DistrictPlaceItem[];
+}
+
+export interface MediaAssetResponse {
+  title: string;
+  image_url: string | null;
+  source_url: string;
+  attribution: string;
+}
+
+export interface FestivalMediaResponse {
+  items: MediaAssetResponse[];
 }

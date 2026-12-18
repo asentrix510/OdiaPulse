@@ -3,8 +3,10 @@ import type {
   DailyBriefingResponse,
   DailyPanjikaResponse,
   DistrictListResponse,
+  DistrictPlacesResponse,
   FestivalDetailResponse,
   FestivalListResponse,
+  FestivalMediaResponse,
   LocationResolveResponse,
   MonthlyCalendarResponse,
   NewsListResponse,
@@ -219,6 +221,8 @@ export const apiPaths = {
   news: (params?: { category?: string; district?: string; q?: string; page?: number; page_size?: number }) =>
     `/news${toQuery(params ?? {})}`,
   utilitiesOverview: (district?: string) => `/utilities/overview${toQuery({ district })}`,
+  districtPlaces: (district?: string) => `/media/places${toQuery({ district })}`,
+  festivalMedia: () => "/media/festivals",
 };
 
 export const api = {
@@ -300,5 +304,15 @@ export const api = {
   getUtilitiesOverview: (district?: string) =>
     requestJson<UtilityHubOverviewResponse>(apiPaths.utilitiesOverview(district), {
       cacheTtlMs: 10 * 60_000,
+    }),
+
+  getDistrictPlaces: (district?: string) =>
+    requestJson<DistrictPlacesResponse>(apiPaths.districtPlaces(district), {
+      cacheTtlMs: 6 * 60 * 60_000,
+    }),
+
+  getFestivalMedia: () =>
+    requestJson<FestivalMediaResponse>(apiPaths.festivalMedia(), {
+      cacheTtlMs: 6 * 60 * 60_000,
     }),
 };
