@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 import time
 import uuid
@@ -113,16 +114,26 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             )
         if request.url.path.startswith(f"{settings.api_prefix}/notifications"):
             response.headers.setdefault("Cache-Control", "no-store")
+        elif (
+            request.method == "GET"
+            and response.status_code == 200
+            and request.url.path.startswith(settings.api_prefix)
+            and not request.url.path.startswith(f"{settings.api_prefix}/health")
+        ):
+            response.headers.setdefault(
+                "Cache-Control", "public, max-age=60, stale-while-revalidate=300"
+            )
         return response
 
 
 async def _check_rate_limit(key: str, limit: int, window_seconds: int) -> Tuple[bool, int, int]:
-    """Check sliding window quota via Redis when connected, else bounded in-memory buckets."""
-    redis_count = await cache.incr_window(f"rl:{key}", window_seconds)
-    if redis_count is not None:
-        allowed = redis_count <= limit
-        remaining = max(0, limit - redis_count)
-        return allowed, remaining, window_seconds
+    """Check sliding window quota via Redis in multi-worker mode, else bounded in-memory buckets."""
+    if int(os.environ.get("WEB_CONCURRENCY", "1") or "1") > 1:
+        redis_count = await cache.incr_window(f"rl:{key}", window_seconds)
+        if redis_count is not None:
+            allowed = redis_count <= limit
+            remaining = max(0, limit - redis_count)
+            return allowed, remaining, window_seconds
 
     now = time.monotonic()
     cutoff = now - window_seconds

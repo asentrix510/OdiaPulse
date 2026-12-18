@@ -15,6 +15,7 @@ import httpx
 from sqlalchemy import and_, case, delete, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.cache import cache
 from app.common import BilingualText
 from app.config import get_settings
 from app.database.models import NewsArticleORM
@@ -169,6 +170,8 @@ async def refresh_news_feeds(db: AsyncSession) -> int:
         pruned = await prune_old_news(db, retention_days=settings.news_retention_days)
         if inserted or pruned:
             await db.commit()
+            cache.delete_prefix("news:")
+            cache.delete_prefix("briefing:")
         return inserted
 
 
@@ -190,6 +193,8 @@ async def reclassify_existing_news(db: AsyncSession) -> None:
             changed = True
     if changed:
         await db.commit()
+        cache.delete_prefix("news:")
+        cache.delete_prefix("briefing:")
 
 
 async def seed_fallback_news_if_empty(db: AsyncSession) -> None:
@@ -241,6 +246,8 @@ async def seed_fallback_news_if_empty(db: AsyncSession) -> None:
     for item in baseline:
         db.add(NewsArticleORM(**item))
     await db.commit()
+    cache.delete_prefix("news:")
+    cache.delete_prefix("briefing:")
 
 
 def _to_article_response(row: NewsArticleORM) -> NewsArticleResponse:
@@ -279,8 +286,17 @@ async def query_news(
     page_size: int = 20,
 ) -> tuple[int, List[NewsArticleResponse]]:
     """Query cached news articles with hyperlocal district prioritization."""
-    stmt = select(NewsArticleORM)
     cat = category.strip().lower() if category else None
+    dist_key = district.strip().lower() if district else ""
+    lang_key = language.strip().lower() if language else ""
+    query_clean = q.strip() if q else ""
+    cache_key = f"news:list:{cat or ''}:{dist_key}:{lang_key}:{page}:{page_size}"
+    if not query_clean:
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
+
+    stmt = select(NewsArticleORM)
 
     if cat:
         if cat == "district":
@@ -354,4 +370,7 @@ async def query_news(
     page_rows = (
         await db.execute(stmt.order_by(*order_clauses).offset(start).limit(page_size))
     ).scalars().all()
-    return total, [_to_article_response(r) for r in page_rows]
+    result = (total, [_to_article_response(r) for r in page_rows])
+    if not query_clean:
+        cache.set(cache_key, result, ttl_seconds=120)
+    return result

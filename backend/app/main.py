@@ -15,13 +15,14 @@ from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.briefing.routes import router as briefing_router
+from app.briefing.services import build_daily_briefing
 from app.cache import cache
 from app.calendar.routes.calendar_routes import router as calendar_router
 from app.common import HealthResponse
 from app.config import get_settings
 from app.database.session import AsyncSessionLocal, engine, init_db
 from app.festivals.routes import router as festivals_router
-from app.festivals.services import seed_festivals
+from app.festivals.services import list_festivals, seed_festivals
 from app.http_client import close_http_client, init_http_client
 from app.location.routes import router as location_router
 from app.logging_config import configure_logging, request_id_ctx
@@ -43,8 +44,11 @@ logger = logging.getLogger("odiapulse.app")
 
 
 async def _initial_news_warm() -> None:
+    """Warm default district weather, festivals, briefing, and news caches sequentially."""
     try:
         async with AsyncSessionLocal() as db:
+            await list_festivals(db)
+            await build_daily_briefing(db, district_slug=settings.default_district_slug)
             await refresh_news_feeds(db)
     except Exception:
         pass

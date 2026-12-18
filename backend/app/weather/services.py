@@ -196,25 +196,21 @@ async def get_weather_for_district(district_slug: Optional[str] = None) -> Weath
 
         try:
             async with acquire_http_client(httpx) as client:
-                fc_resp = await get_with_retry(
-                    client,
-                    "https://api.open-meteo.com/v1/forecast",
-                    params={
-                        "latitude": district.lat,
-                        "longitude": district.lon,
-                        "current": "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m",
-                        "hourly": "temperature_2m,precipitation_probability,weather_code",
-                        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max",
-                        "timezone": "Asia/Kolkata",
-                        "forecast_days": 7,
-                    },
-                )
-                fc_resp.raise_for_status()
-                fc = fc_resp.json()
-
-                aqi_data: Optional[AirQualityInfo] = None
-                try:
-                    aq_resp = await get_with_retry(
+                fc_res, aq_res = await asyncio.gather(
+                    get_with_retry(
+                        client,
+                        "https://api.open-meteo.com/v1/forecast",
+                        params={
+                            "latitude": district.lat,
+                            "longitude": district.lon,
+                            "current": "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m",
+                            "hourly": "temperature_2m,precipitation_probability,weather_code",
+                            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max",
+                            "timezone": "Asia/Kolkata",
+                            "forecast_days": 7,
+                        },
+                    ),
+                    get_with_retry(
                         client,
                         "https://air-quality-api.open-meteo.com/v1/air-quality",
                         params={
@@ -224,19 +220,27 @@ async def get_weather_for_district(district_slug: Optional[str] = None) -> Weath
                             "timezone": "Asia/Kolkata",
                         },
                         retries=1,
+                    ),
+                    return_exceptions=True,
+                )
+
+                if isinstance(fc_res, BaseException):
+                    raise fc_res
+                fc_res.raise_for_status()
+                fc = fc_res.json()
+
+                aqi_data: Optional[AirQualityInfo] = None
+                if isinstance(aq_res, BaseException):
+                    logger.debug("AQI fetch failed for %s: %s", district.slug, aq_res)
+                elif aq_res.status_code == 200:
+                    aq_cur = aq_res.json().get("current", {})
+                    us_aqi = aq_cur.get("us_aqi")
+                    aqi_data = AirQualityInfo(
+                        us_aqi=int(us_aqi) if us_aqi is not None else None,
+                        pm2_5=aq_cur.get("pm2_5"),
+                        pm10=aq_cur.get("pm10"),
+                        category=_aqi_category(int(us_aqi) if us_aqi is not None else None),
                     )
-                    if aq_resp.status_code == 200:
-                        aq_cur = aq_resp.json().get("current", {})
-                        us_aqi = aq_cur.get("us_aqi")
-                        aqi_data = AirQualityInfo(
-                            us_aqi=int(us_aqi) if us_aqi is not None else None,
-                            pm2_5=aq_cur.get("pm2_5"),
-                            pm10=aq_cur.get("pm10"),
-                            category=_aqi_category(int(us_aqi) if us_aqi is not None else None),
-                        )
-                except Exception as exc:
-                    logger.debug("AQI fetch failed for %s: %s", district.slug, exc)
-                    aqi_data = None
 
             cur_raw = fc.get("current", {})
             hourly_raw = fc.get("hourly", {})

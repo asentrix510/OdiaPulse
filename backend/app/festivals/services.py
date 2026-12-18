@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.cache import cache
 from app.calendar.engine.astronomy import IST
 from app.calendar.engine.odia_panjika import (
     compute_daily_panjika,
@@ -75,6 +76,8 @@ async def seed_festivals(db: AsyncSession) -> None:
                 )
             )
     await db.commit()
+    cache.delete_prefix("festivals:")
+    cache.delete_prefix("briefing:")
 
 
 def _compute_window_schema(
@@ -119,13 +122,20 @@ async def list_festivals(
 ) -> List[FestivalListItem]:
     """List curated Odia festivals and observances with optional filters."""
     today_ist = datetime.now(IST).date()
+    cat = category.strip().lower() if category else None
+    reg = region.strip().lower() if region else None
+    query = q.strip().lower() if q else None
+    cache_key = f"festivals:list:{today_ist.isoformat()}:{cat or ''}:{reg or ''}"
+    if not query:
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
+
     stmt = select(FestivalORM).options(selectinload(FestivalORM.occurrences))
-    if category:
-        stmt = stmt.where(FestivalORM.category == category.strip().lower())
+    if cat:
+        stmt = stmt.where(FestivalORM.category == cat)
 
     fests = (await db.execute(stmt)).scalars().all()
-    query = q.strip().lower() if q else None
-    reg = region.strip().lower() if region else None
 
     items: List[FestivalListItem] = []
     for f in fests:
@@ -146,6 +156,8 @@ async def list_festivals(
         items.append(_to_list_item(f, next_occ, today_ist, include_tithi_window=True))
 
     items.sort(key=lambda x: (x.next_date is None, x.next_date or date.max, x.name.en))
+    if not query:
+        cache.set(cache_key, items, ttl_seconds=600)
     return items
 
 
@@ -154,10 +166,16 @@ async def get_festival_detail(
 ) -> Optional[FestivalDetailResponse]:
     """Return full bilingual festival details with upcoming dates and multi-day Tithi windows."""
     today_ist = datetime.now(IST).date()
+    slug_clean = slug.strip().lower()
+    cache_key = f"festivals:detail:{today_ist.isoformat()}:{slug_clean}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     stmt = (
         select(FestivalORM)
         .options(selectinload(FestivalORM.occurrences))
-        .where(FestivalORM.slug == slug.strip().lower())
+        .where(FestivalORM.slug == slug_clean)
     )
     fest = (await db.execute(stmt)).scalar_one_or_none()
     if fest is None:
@@ -219,7 +237,7 @@ async def get_festival_detail(
                 if len(upcoming_dates) >= 4:
                     break
 
-    return FestivalDetailResponse(
+    detail = FestivalDetailResponse(
         slug=fest.slug,
         name=BilingualText(en=fest.name_en, od=fest.name_od),
         category=fest.category,
@@ -238,6 +256,8 @@ async def get_festival_detail(
         related_festivals=related,
         upcoming_dates=upcoming_dates,
     )
+    cache.set(cache_key, detail, ttl_seconds=600)
+    return detail
 
 
 async def get_upcoming_observances(
@@ -248,6 +268,10 @@ async def get_upcoming_observances(
 ) -> List[UpcomingObservanceItem]:
     """Merge seeded festivals and dynamic lunar observances with countdowns and Tithi windows."""
     start = from_date or datetime.now(IST).date()
+    cache_key = f"festivals:upcoming:{start.isoformat()}:{days_ahead}:{int(include_lunar)}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
     end = start + timedelta(days=days_ahead)
 
     fests_map: Dict[str, FestivalORM] = {
@@ -324,4 +348,5 @@ async def get_upcoming_observances(
                 )
 
     items.sort(key=lambda x: (x.event_date, not x.is_major, x.name.en))
+    cache.set(cache_key, items, ttl_seconds=600)
     return items

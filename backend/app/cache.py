@@ -85,6 +85,11 @@ class CacheBackend:
     def delete(self, key: str) -> None:
         self._store.pop(key, None)
 
+    def delete_prefix(self, prefix: str) -> None:
+        """Evict all local cache keys matching `prefix`."""
+        for key in [k for k in self._store if k.startswith(prefix)]:
+            self._store.pop(key, None)
+
     def clear(self) -> None:
         self._store.clear()
 

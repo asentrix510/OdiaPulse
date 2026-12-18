@@ -237,10 +237,16 @@ async def get_currency_rates() -> CurrencyRatesResponse:
 
 async def get_utilities_overview(district_slug: str = "khordha") -> UtilityHubOverviewResponse:
     """Return Utility Hub overview: currency rates, Odisha schemes, helplines, and official pointers."""
+    slug = (district_slug or "khordha").strip().lower()
+    cache_key = f"utilities:overview:{slug}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     currency = await get_currency_rates()
-    return UtilityHubOverviewResponse(
+    overview = UtilityHubOverviewResponse(
         updated_at=datetime.now(IST),
-        district_slug=district_slug,
+        district_slug=slug,
         currency=currency,
         schemes=ODISHA_SCHEMES,
         helplines=ODISHA_HELPLINES,
@@ -253,8 +259,8 @@ async def get_utilities_overview(district_slug: str = "khordha") -> UtilityHubOv
             "odisha_gov": "https://odisha.gov.in/",
             "osdma": "https://www.osdma.org/",
         },
-        disclaimer=BilingualText(
-            en="Fuel and gold/silver feeds are omitted until an authoritative regional feed is connected.",
-            od="ନିର୍ଭରଯୋଗ୍ୟ ସରକାରୀ ସୂତ୍ର ସଂଯୋଗ ନହେବା ପର୍ଯ୍ୟନ୍ତ ଇନ୍ଧନ ଓ ସୁନା-ରୂପା ଦର ପ୍ରଦର୍ଶିତ ହୋଇନାହିଁ।",
-        ),
+        disclaimer=None,
     )
+    if not currency.is_fallback:
+        cache.set(cache_key, overview, ttl_seconds=300)
+    return overview

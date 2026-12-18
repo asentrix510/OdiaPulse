@@ -9,6 +9,7 @@ from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.briefing.highlights import CULTURAL_HIGHLIGHTS
+from app.cache import cache
 from app.briefing.schemas import (
     BriefingWeatherSummary,
     CulturalHighlightResponse,
@@ -47,6 +48,16 @@ def _time_greeting(now_ist: datetime, district_en: str, district_od: str) -> Bil
     )
 
 
+def _greeting_period(hour: int) -> int:
+    if 4 <= hour < 12:
+        return 0
+    if 12 <= hour < 17:
+        return 1
+    if 17 <= hour < 21:
+        return 2
+    return 3
+
+
 async def build_daily_briefing(
     db: AsyncSession,
     district_slug: Optional[str] = None,
@@ -56,6 +67,10 @@ async def build_daily_briefing(
     now_ist = datetime.now(IST)
     d = target_date or now_ist.date()
     district = get_district_or_default(district_slug)
+    cache_key = f"briefing:{d.isoformat()}:{district.slug}:{_greeting_period(now_ist.hour)}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
 
     # Start HTTP weather fetch in background while sequential queries run on the single AsyncSession
     weather_task = asyncio.create_task(get_weather_for_district(district.slug))
@@ -68,7 +83,7 @@ async def build_daily_briefing(
     day_of_year = d.timetuple().tm_yday
     highlight = CULTURAL_HIGHLIGHTS[day_of_year % len(CULTURAL_HIGHLIGHTS)]
 
-    return DailyBriefingResponse(
+    response = DailyBriefingResponse(
         generated_at=now_ist,
         target_date=d,
         district_slug=district.slug,
@@ -93,3 +108,5 @@ async def build_daily_briefing(
             body=BilingualText(en=highlight.body_en, od=highlight.body_od),
         ),
     )
+    cache.set(cache_key, response, ttl_seconds=120)
+    return response
