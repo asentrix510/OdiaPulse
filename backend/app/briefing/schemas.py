@@ -18,6 +18,8 @@ class CulturalHighlightResponse(BaseModel):
     topic: str
     title: BilingualText
     body: BilingualText
+    image_url: Optional[str] = None
+    source_url: Optional[str] = None
 
 
 class BriefingWeatherSummary(BaseModel):

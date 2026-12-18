@@ -20,6 +20,7 @@ from app.calendar.services.calendar_service import get_daily_panjika
 from app.common import BilingualText
 from app.festivals.services import get_upcoming_observances
 from app.location.services import get_district_or_default
+from app.media.services import get_cultural_highlight_media
 from app.news.services import query_news
 from app.weather.services import get_weather_for_district
 
@@ -72,16 +73,18 @@ async def build_daily_briefing(
     if cached is not None:
         return cached
 
-    # Start HTTP weather fetch in background while sequential queries run on the single AsyncSession
+    day_of_year = d.timetuple().tm_yday
+    highlight = CULTURAL_HIGHLIGHTS[day_of_year % len(CULTURAL_HIGHLIGHTS)]
+
+    # Start external weather & exact cultural highlight Wikimedia photo fetches concurrently
     weather_task = asyncio.create_task(get_weather_for_district(district.slug))
+    culture_media_task = asyncio.create_task(get_cultural_highlight_media(highlight.title_en))
 
     panjika = await get_daily_panjika(db, d, district.slug)
     upcoming = await get_upcoming_observances(db, from_date=d, days_ahead=14, include_lunar=True)
     _, headlines = await query_news(db, district=district.slug, page=1, page_size=5)
     weather_full = await weather_task
-
-    day_of_year = d.timetuple().tm_yday
-    highlight = CULTURAL_HIGHLIGHTS[day_of_year % len(CULTURAL_HIGHLIGHTS)]
+    culture_media = await culture_media_task
 
     response = DailyBriefingResponse(
         generated_at=now_ist,
@@ -106,6 +109,8 @@ async def build_daily_briefing(
             topic=highlight.topic,
             title=BilingualText(en=highlight.title_en, od=highlight.title_od),
             body=BilingualText(en=highlight.body_en, od=highlight.body_od),
+            image_url=culture_media.image_url,
+            source_url=culture_media.source_url,
         ),
     )
     cache.set(cache_key, response, ttl_seconds=120)

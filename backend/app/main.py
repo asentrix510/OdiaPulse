@@ -26,6 +26,7 @@ from app.festivals.services import list_festivals, seed_festivals
 from app.http_client import close_http_client, init_http_client
 from app.location.routes import router as location_router
 from app.logging_config import configure_logging, request_id_ctx
+from app.media.routes import router as media_router
 from app.middleware import (
     RateLimitMiddleware,
     RequestContextMiddleware,
@@ -156,6 +157,7 @@ app.include_router(weather_router, prefix=settings.api_prefix)
 app.include_router(news_router, prefix=settings.api_prefix)
 app.include_router(notifications_router, prefix=settings.api_prefix)
 app.include_router(utilities_router, prefix=settings.api_prefix)
+app.include_router(media_router, prefix=settings.api_prefix)
 
 
 @app.get("/", tags=["Root"])
