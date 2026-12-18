@@ -7,8 +7,23 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from httpx import AsyncClient
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.middleware import clear_rate_limit_state
+
+
+def test_settings_normalizes_postgres_url_and_cors_slashes() -> None:
+    s1 = Settings(
+        database_url="postgres://user:pass@ep-demo.neon.tech/neondb?sslmode=require",
+        cors_origins="https://odiapulse.vercel.app/, http://localhost:5173 ",
+    )
+    assert s1.database_url.startswith("postgresql+psycopg://user:pass@")
+    assert s1.cors_origin_list == [
+        "https://odiapulse.vercel.app",
+        "http://localhost:5173",
+    ]
+
+    s2 = Settings(database_url="postgresql://user:pass@db.supabase.co:5432/postgres")
+    assert s2.database_url == "postgresql+psycopg://user:pass@db.supabase.co:5432/postgres"
 
 
 async def test_admin_key_protects_news_refresh(

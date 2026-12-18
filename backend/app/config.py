@@ -63,6 +63,19 @@ class Settings(BaseSettings):
     # Default Odisha locality (Khordha / Bhubaneswar)
     default_district_slug: str = "khordha"
 
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _normalize_postgres_driver(cls, value: object) -> object:
+        """Normalize postgres:// or postgresql:// URLs (e.g. Neon/Supabase) to async psycopg3."""
+        if not isinstance(value, str):
+            return value
+        url = value.strip()
+        if url.startswith("postgres://"):
+            return "postgresql+psycopg://" + url[len("postgres://") :]
+        if url.startswith("postgresql://"):
+            return "postgresql+psycopg://" + url[len("postgresql://") :]
+        return url
+
     @field_validator("expose_docs", "log_json", mode="before")
     @classmethod
     def _empty_str_to_none(cls, value: object) -> object:
@@ -84,8 +97,12 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> List[str]:
-        """Convert comma-separated CORS_ORIGINS into a clean list."""
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        """Convert comma-separated CORS_ORIGINS into clean origins without trailing slashes."""
+        return [
+            origin.strip().rstrip("/")
+            for origin in self.cors_origins.split(",")
+            if origin.strip()
+        ]
 
     @property
     def should_expose_docs(self) -> bool:
