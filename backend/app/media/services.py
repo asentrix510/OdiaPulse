@@ -32,8 +32,17 @@ _COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 _OPENVERSE_API = "https://api.openverse.org/v1/images/"
 _PEXELS_API = "https://api.pexels.com/v1/search"
 _UNSPLASH_API = "https://api.unsplash.com/search/photos"
-_USER_AGENT = "OdiaPulse/1.0 (https://odia-pulse.vercel.app; contact@odiapulse.local)"
+_USER_AGENT = "OdiaPulse/1.0 (https://odia-pulse.vercel.app; mailto:contact@odiapulse.local)"
 _MEDIA_CACHE_TTL_SECONDS = 86_400  # 24 hours
+ALLOWED_IMAGE_HOSTS = frozenset(
+    {
+        "upload.wikimedia.org",
+        "thumb.wikimedia.org",
+        "live.staticflickr.com",
+        "images.pexels.com",
+        "images.unsplash.com",
+    }
+)
 _VALID_IMG_EXTS = (".jpg", ".jpeg", ".webp")
 _BAD_WORDS = (
     "logo",
@@ -267,22 +276,26 @@ async def _search_openverse(query: str) -> Optional[Tuple[PhotoCandidate, int]]:
             best: Optional[Tuple[PhotoCandidate, int]] = None
             for item in resp.json().get("results") or []:
                 url = item.get("url") or ""
-                # Openverse `thumbnail` is fast and avoids slow multi-MB originals when available
-                thumb = item.get("thumbnail") or url
+                if not url.startswith("https://"):
+                    continue
+                # Never use api.openverse.org/.../thumb/ (returns 403/424); use direct origin URL
+                from urllib.parse import urlparse
+
+                host = (urlparse(url).hostname or "").lower()
+                if host not in ALLOWED_IMAGE_HOSTS:
+                    continue
                 src_key = (item.get("source") or "openverse").lower()
                 width = item.get("width")
                 height = item.get("height")
                 score = _photo_quality_score(url, width, height, title=item.get("title") or "")
                 if score < 0:
                     continue
-                # Slight bonus for Flickr/Rawpixel/StockSnap variety when Wikimedia lacks great shots
                 if src_key in ("flickr", "rawpixel", "stocksnap"):
                     score += 10
                 attribution = _SOURCE_LABELS.get(src_key, src_key.title())
                 landing = item.get("foreign_landing_url") or url
-                chosen_url = thumb if thumb.startswith("https://") else url
                 if best is None or score > best[1]:
-                    best = ((chosen_url, landing, attribution), score)
+                    best = ((url, landing, attribution), score)
             return best
     except Exception:
         return None
@@ -388,7 +401,7 @@ async def _resolve_best_photo(
 async def get_district_places(district_slug: Optional[str] = None) -> DistrictPlacesResponse:
     """Return 10 popular real places for a district with best-available copyright-free photos."""
     district = get_district_or_default(district_slug)
-    cache_key = f"media:places:v2:{district.slug}"
+    cache_key = f"media:places:v3:{district.slug}"
     cached = await cache.aget_model(cache_key, DistrictPlacesResponse)
     if cached is not None:
         return cached
@@ -467,7 +480,7 @@ async def get_district_places(district_slug: Optional[str] = None) -> DistrictPl
 async def get_cultural_highlight_media(title_en: str) -> MediaAssetResponse:
     """Return an exact real copyright-free photo for a Daily Cultural Highlight."""
     wiki_title = CULTURAL_HIGHLIGHT_WIKI_TITLES.get(title_en, title_en)
-    cache_key = f"media:culture:v2:{wiki_title.lower()}"
+    cache_key = f"media:culture:v3:{wiki_title.lower()}"
     cached = await cache.aget_model(cache_key, MediaAssetResponse)
     if cached is not None:
         return cached
@@ -498,7 +511,7 @@ async def get_cultural_highlight_media(title_en: str) -> MediaAssetResponse:
 
 async def get_festival_media_pool() -> FestivalMediaResponse:
     """Return high-quality real copyright-free Odisha festival & temple photographs."""
-    cache_key = "media:festivals:v2:pool"
+    cache_key = "media:festivals:v3:pool"
     cached = await cache.aget_model(cache_key, FestivalMediaResponse)
     if cached is not None:
         return cached

@@ -80,3 +80,11 @@ async def test_media_places_openverse_fallback_and_culture_endpoints(client: Asy
         c_data = culture_resp.json()
         assert c_data["image_url"] == "https://upload.wikimedia.org/wikipedia/commons/7/7d/Odisha_Pattachitara.jpg"
         assert c_data["attribution"] == "Wikimedia Commons"
+
+
+async def test_media_proxy_blocks_disallowed_hosts(client: AsyncClient) -> None:
+    blocked = await client.get("/api/v1/media/proxy", params={"url": "http://127.0.0.1:8000/secret"})
+    assert blocked.status_code == 403
+
+    blocked_https = await client.get("/api/v1/media/proxy", params={"url": "https://evil.example.com/a.jpg"})
+    assert blocked_https.status_code == 403
