@@ -10,7 +10,7 @@ import {
 import { useCachedApi } from "../../hooks/useCachedApi.ts";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
-import { api, apiPaths } from "../../services/api.ts";
+import { api, apiPaths, resolveMediaUrl } from "../../services/api.ts";
 import { useRotatingMedia, type MediaAsset } from "../../utils/districtMedia.ts";
 import { getWeatherVisual } from "../../utils/weatherVisual.ts";
 import { Card } from "../../components/ui/Card.tsx";
@@ -50,24 +50,21 @@ export function DashboardPage() {
   );
 
   const heroPool: MediaAsset[] = (placesRes?.places ?? [])
-    .filter((p) => Boolean(p.image_url))
-    .slice(0, 6)
-    .map((p) => ({
-      src: p.image_url as string,
-      alt: p.name.en,
-      captionEn: p.name.en,
-      captionOd: p.name.od,
-      sourceUrl: p.source_url,
-    }));
-  const festivalPool: MediaAsset[] = (festivalMediaRes?.items ?? [])
-    .filter((item) => Boolean(item.image_url))
-    .map((item) => ({
-      src: item.image_url as string,
-      alt: item.title,
-      captionEn: item.title,
-      captionOd: item.title,
-      sourceUrl: item.source_url,
-    }));
+    .flatMap((p): MediaAsset[] => {
+      const src = resolveMediaUrl(p.image_url);
+      return src
+        ? [{ src, alt: p.name.en, captionEn: p.name.en, captionOd: p.name.od, sourceUrl: p.source_url }]
+        : [];
+    })
+    .slice(0, 6);
+  const festivalPool: MediaAsset[] = (festivalMediaRes?.items ?? []).flatMap(
+    (item): MediaAsset[] => {
+      const src = resolveMediaUrl(item.image_url);
+      return src
+        ? [{ src, alt: item.title, captionEn: item.title, captionOd: item.title, sourceUrl: item.source_url }]
+        : [];
+    }
+  );
 
   const heroMedia = useRotatingMedia(heroPool, 9_000, districtSlug);
   const festivalMedia = useRotatingMedia(festivalPool, 11_000, "festival");
@@ -542,7 +539,7 @@ export function DashboardPage() {
 
           {/* Daily Cultural Highlight */}
           <div className="rounded-3xl overflow-hidden bg-ivory-muted border border-ivory-border grid grid-cols-1 sm:grid-cols-12">
-            {cultural_highlight.image_url && (
+            {cultural_highlight.image_url && resolveMediaUrl(cultural_highlight.image_url) && (
               <a
                 href={cultural_highlight.source_url ?? "#"}
                 target="_blank"
@@ -550,11 +547,14 @@ export function DashboardPage() {
                 className="sm:col-span-5 relative min-h-[180px] bg-black/10 block overflow-hidden group"
               >
                 <img
-                  src={cultural_highlight.image_url}
+                  src={resolveMediaUrl(cultural_highlight.image_url) ?? ""}
                   alt={pick(cultural_highlight.title)}
                   loading="lazy"
                   decoding="async"
-                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    const parent = e.currentTarget.parentElement;
+                    if (parent) parent.style.display = "none";
+                  }}
                   className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-medium text-white/90">
@@ -597,7 +597,9 @@ export function DashboardPage() {
                   alt={festivalMedia.current.alt}
                   loading="lazy"
                   decoding="async"
-                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
                   className="absolute inset-0 h-full w-full object-cover opacity-30"
                 />
               )}

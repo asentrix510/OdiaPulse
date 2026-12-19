@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Flame, Search, X } from "lucide-react";
 import { useCachedApi, useDebouncedValue } from "../../hooks/useCachedApi.ts";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
-import { api, apiPaths } from "../../services/api.ts";
+import { api, apiPaths, resolveMediaUrl } from "../../services/api.ts";
 import { useRotatingMedia, type MediaAsset } from "../../utils/districtMedia.ts";
 import { Card } from "../../components/ui/Card.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
@@ -43,15 +43,14 @@ export function FestivalsPage() {
     () => api.getFestivalMedia(),
     ""
   );
-  const festivalPool: MediaAsset[] = (festivalMediaRes?.items ?? [])
-    .filter((item) => Boolean(item.image_url))
-    .map((item) => ({
-      src: item.image_url as string,
-      alt: item.title,
-      captionEn: item.title,
-      captionOd: item.title,
-      sourceUrl: item.source_url,
-    }));
+  const festivalPool: MediaAsset[] = (festivalMediaRes?.items ?? []).flatMap(
+    (item): MediaAsset[] => {
+      const src = resolveMediaUrl(item.image_url);
+      return src
+        ? [{ src, alt: item.title, captionEn: item.title, captionOd: item.title, sourceUrl: item.source_url }]
+        : [];
+    }
+  );
   const festivalMedia = useRotatingMedia(festivalPool, 10_000, "festivals-hub");
 
   const festivals = festRes?.items ?? [];
@@ -151,7 +150,9 @@ export function FestivalsPage() {
                       alt={festivalPool[(festivalMedia.index + idx) % festivalPool.length].alt}
                       loading="lazy"
                       decoding="async"
-                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
                       className="absolute inset-0 h-full w-full object-cover opacity-30 group-hover:scale-105 transition-transform duration-500"
                     />
                   )}

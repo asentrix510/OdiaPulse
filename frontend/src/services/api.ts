@@ -24,6 +24,26 @@ export function resolveApiBase(configured?: string): string {
 }
 
 const API_BASE = resolveApiBase(import.meta.env.VITE_API_BASE_URL);
+const PROXIED_MEDIA_HOSTS = new Set([
+  "upload.wikimedia.org",
+  "thumb.wikimedia.org",
+  "live.staticflickr.com",
+]);
+
+/** Route hotlink-blocked Wikimedia/Flickr URLs through our allow-listed backend proxy. */
+export function resolveMediaUrl(rawUrl?: string | null): string | null {
+  if (!rawUrl) return null;
+  if (rawUrl.startsWith("/")) return rawUrl;
+  try {
+    const parsed = new URL(rawUrl);
+    if (PROXIED_MEDIA_HOSTS.has(parsed.hostname.toLowerCase())) {
+      return `${API_BASE}/media/proxy?url=${encodeURIComponent(rawUrl)}`;
+    }
+    return rawUrl;
+  } catch {
+    return null;
+  }
+}
 const STALE_WINDOW_MS = 15 * 60_000;
 const SESSION_PREFIX = "op:api:";
 

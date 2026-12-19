@@ -1,12 +1,13 @@
-import { Compass, ExternalLink, MapPin } from "lucide-react";
+import { Compass } from "lucide-react";
 import { useCachedApi } from "../../hooks/useCachedApi.ts";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
-import { api, apiPaths } from "../../services/api.ts";
+import { api, apiPaths, resolveMediaUrl } from "../../services/api.ts";
+import AccordionGallery, { type AccordionGalleryItem } from "../ui/AccordionGallery.tsx";
 
 /**
- * Renders 10 real places to visit in the selected Odisha district right above the footer,
- * backed by Wikimedia Commons copyright-free photography with source links.
+ * Renders 10 real places to visit in the selected Odisha district using
+ * React Bits `<AccordionGallery />` (GSAP expand/tilt/parallax animation).
  */
 export function DistrictPlacesFooter() {
   const { lang, pick } = useLanguage();
@@ -21,6 +22,18 @@ export function DistrictPlacesFooter() {
   const places = data?.places ?? [];
 
   if (!loading && places.length === 0) return null;
+
+  const toGalleryItem = (place: (typeof places)[number], idx: number): AccordionGalleryItem => ({
+    image: resolveMediaUrl(place.image_url),
+    label: pick(place.name),
+    subtitle: place.attribution,
+    badge: idx + 1,
+    link: place.source_url,
+    alt: pick(place.name),
+  });
+
+  const firstRow = places.slice(0, 5).map((p, i) => toGalleryItem(p, i));
+  const secondRow = places.slice(5, 10).map((p, i) => toGalleryItem(p, i + 5));
 
   return (
     <section
@@ -54,58 +67,63 @@ export function DistrictPlacesFooter() {
         </div>
 
         {loading && places.length === 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {Array.from({ length: 10 }).map((_, idx) => (
+          <div className="space-y-3">
+            {[0, 1].map((row) => (
               <div
-                key={idx}
-                className="rounded-2xl border border-ivory-border bg-ivory-muted/70 overflow-hidden animate-pulse"
+                key={row}
+                className="flex gap-2.5 h-[260px] sm:h-[300px]"
               >
-                <div className="aspect-[4/3] bg-ivory-muted" />
-                <div className="p-3 h-10" />
+                {Array.from({ length: 5 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className={`rounded-2xl bg-ivory-muted/80 animate-pulse ${
+                      idx === (row === 0 ? 1 : 3) ? "flex-[4]" : "flex-1"
+                    }`}
+                  />
+                ))}
               </div>
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-            {places.slice(0, 10).map((place, idx) => (
-              <a
-                key={`${place.wiki_title}-${idx}`}
-                href={place.source_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group rounded-2xl border border-ivory-border bg-ivory-card overflow-hidden flex flex-col hover:border-forest/40 transition-colors"
-              >
-                <div className="relative aspect-[4/3] w-full bg-ivory-muted overflow-hidden">
-                  {place.image_url ? (
-                    <img
-                      src={place.image_url}
-                      alt={pick(place.name)}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  ) : (
-                    <div className="h-full w-full flex items-center justify-center bg-forest-soft text-forest">
-                      <MapPin className="h-6 w-6" aria-hidden="true" />
-                    </div>
-                  )}
-                  <span className="absolute top-2 left-2 rounded-full bg-black/65 px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
-                    {idx + 1}
-                  </span>
-                </div>
-
-                <div className="p-3 flex flex-col justify-between flex-1 gap-1.5">
-                  <span className="text-xs sm:text-sm font-bold text-charcoal group-hover:text-forest leading-snug line-clamp-2">
-                    {pick(place.name)}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted">
-                    <span className="truncate">{place.attribution}</span>
-                    <ExternalLink className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-                  </span>
-                </div>
-              </a>
-            ))}
+          <div className="space-y-3.5">
+            {firstRow.length > 0 && (
+              <AccordionGallery
+                items={firstRow}
+                defaultIndex={1}
+                expandRatio={0.5}
+                height={320}
+                gap={10}
+                radius={16}
+                trigger="hover"
+                accentColor="#60A5FA"
+                overlayColor="#0B1120"
+                ariaLabel={
+                  lang === "od"
+                    ? `${districtName} ପ୍ରଥମ ୫ଟି ସ୍ଥାନ`
+                    : `Top places 1 to 5 in ${districtName}`
+                }
+                className="max-[640px]:!h-[540px]"
+              />
+            )}
+            {secondRow.length > 0 && (
+              <AccordionGallery
+                items={secondRow}
+                defaultIndex={3}
+                expandRatio={0.5}
+                height={320}
+                gap={10}
+                radius={16}
+                trigger="hover"
+                accentColor="#FBBF24"
+                overlayColor="#0B1120"
+                ariaLabel={
+                  lang === "od"
+                    ? `${districtName} ପରବର୍ତ୍ତୀ ୫ଟି ସ୍ଥାନ`
+                    : `Top places 6 to 10 in ${districtName}`
+                }
+                className="max-[640px]:!h-[540px]"
+              />
+            )}
           </div>
         )}
       </div>
