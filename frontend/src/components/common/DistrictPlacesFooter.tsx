@@ -23,17 +23,14 @@ export function DistrictPlacesFooter() {
 
   if (!loading && places.length === 0) return null;
 
-  const toGalleryItem = (place: (typeof places)[number], idx: number): AccordionGalleryItem => ({
+  const items: AccordionGalleryItem[] = places.slice(0, 10).map((place, idx) => ({
     image: resolveMediaUrl(place.image_url),
     label: pick(place.name),
     subtitle: place.attribution,
     badge: idx + 1,
     link: place.source_url,
     alt: pick(place.name),
-  });
-
-  const firstRow = places.slice(0, 5).map((p, i) => toGalleryItem(p, i));
-  const secondRow = places.slice(5, 10).map((p, i) => toGalleryItem(p, i + 5));
+  }));
 
   return (
     <section
@@ -67,64 +64,35 @@ export function DistrictPlacesFooter() {
         </div>
 
         {loading && places.length === 0 ? (
-          <div className="space-y-3">
-            {[0, 1].map((row) => (
+          <div className="flex flex-col sm:flex-row gap-2 h-[640px] sm:h-[400px]">
+            {Array.from({ length: 10 }).map((_, idx) => (
               <div
-                key={row}
-                className="flex gap-2.5 h-[260px] sm:h-[300px]"
-              >
-                {Array.from({ length: 5 }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className={`rounded-2xl bg-ivory-muted/80 animate-pulse ${
-                      idx === (row === 0 ? 1 : 3) ? "flex-[4]" : "flex-1"
-                    }`}
-                  />
-                ))}
-              </div>
+                key={idx}
+                className={`rounded-2xl bg-ivory-muted/80 animate-pulse ${
+                  idx === 2 ? "flex-[5]" : "flex-1"
+                }`}
+              />
             ))}
           </div>
         ) : (
-          <div className="space-y-3.5">
-            {firstRow.length > 0 && (
-              <AccordionGallery
-                items={firstRow}
-                defaultIndex={1}
-                expandRatio={0.5}
-                height={320}
-                gap={10}
-                radius={16}
-                trigger="hover"
-                accentColor="#60A5FA"
-                overlayColor="#0B1120"
-                ariaLabel={
-                  lang === "od"
-                    ? `${districtName} ପ୍ରଥମ ୫ଟି ସ୍ଥାନ`
-                    : `Top places 1 to 5 in ${districtName}`
-                }
-                className="max-[640px]:!h-[540px]"
-              />
-            )}
-            {secondRow.length > 0 && (
-              <AccordionGallery
-                items={secondRow}
-                defaultIndex={3}
-                expandRatio={0.5}
-                height={320}
-                gap={10}
-                radius={16}
-                trigger="hover"
-                accentColor="#FBBF24"
-                overlayColor="#0B1120"
-                ariaLabel={
-                  lang === "od"
-                    ? `${districtName} ପରବର୍ତ୍ତୀ ୫ଟି ସ୍ଥାନ`
-                    : `Top places 6 to 10 in ${districtName}`
-                }
-                className="max-[640px]:!h-[540px]"
-              />
-            )}
-          </div>
+          <AccordionGallery
+            items={items}
+            defaultIndex={2}
+            expandRatio={0.42}
+            mobileExpandRatio={0.34}
+            height={400}
+            mobileHeight={720}
+            gap={8}
+            radius={14}
+            trigger="hover"
+            accentColor="#60A5FA"
+            overlayColor="#0B1120"
+            ariaLabel={
+              lang === "od"
+                ? `${districtName} ରେ ବୁଲିବା ପାଇଁ ୧୦ଟି ପ୍ରସିଦ୍ଧ ସ୍ଥାନ`
+                : `10 popular places to visit in ${districtName}`
+            }
+          />
         )}
       </div>
     </section>

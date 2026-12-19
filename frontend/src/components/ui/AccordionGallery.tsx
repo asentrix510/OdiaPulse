@@ -26,9 +26,11 @@ export interface AccordionGalleryProps {
   overlayColor?: string;
   textColor?: string;
   height?: number;
+  mobileHeight?: number;
   gap?: number;
   radius?: number;
   expandRatio?: number;
+  mobileExpandRatio?: number;
   orientation?: "horizontal" | "vertical";
   duration?: number;
   ease?: string;
@@ -49,9 +51,11 @@ const AccordionGallery = ({
   overlayColor = "#060010",
   textColor = "#ffffff",
   height = 340,
+  mobileHeight,
   gap = 10,
   radius = 16,
   expandRatio = 0.5,
+  mobileExpandRatio,
   orientation = "horizontal",
   duration = 0.6,
   ease = "power3.out",
@@ -73,11 +77,32 @@ const AccordionGallery = ({
   const firstRunRef = useRef(true);
   const mediaSizeRef = useRef(320);
 
-  const vertical = orientation === "vertical";
   const count = items.length;
   const clampedDefault = count > 0 ? Math.min(Math.max(defaultIndex, 0), count - 1) : 0;
   const [active, setActive] = useState(clampedDefault);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [isMobile, setIsMobile] = useState<boolean>(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+    return window.matchMedia("(max-width: 639px)").matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mql = window.matchMedia("(max-width: 639px)");
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mql.matches);
+    mql.addEventListener?.("change", onChange);
+    return () => mql.removeEventListener?.("change", onChange);
+  }, []);
+
+  // Automatically switch to a real GSAP-animated vertical accordion on mobile screens
+  const vertical = orientation === "vertical" || isMobile;
+  const activeExpandRatio = isMobile && mobileExpandRatio !== undefined ? mobileExpandRatio : expandRatio;
+  const containerHeight = isMobile
+    ? mobileHeight ?? Math.max(height, Math.round(count * 52 + 190))
+    : orientation === "vertical"
+    ? Math.round(height * 1.6)
+    : height;
 
   useEffect(() => {
     setActive(count > 0 ? Math.min(Math.max(defaultIndex, 0), count - 1) : 0);
@@ -95,7 +120,7 @@ const AccordionGallery = ({
       const panels = panelRefs.current;
       if (!panels.length || count === 0) return;
 
-      const r = Math.min(Math.max(expandRatio, 0.2), 0.9);
+      const r = Math.min(Math.max(activeExpandRatio, 0.2), 0.9);
       const grow = count > 1 ? (r * (count - 1)) / (1 - r) : 1;
       const mediaSize = mediaSizeRef.current;
 
@@ -110,7 +135,7 @@ const AccordionGallery = ({
         const bar = barRefs.current[i];
         const text = textRefs.current[i];
 
-        const rot = isActive ? 0 : i < active ? tilt : -tilt;
+        const rot = isMobile ? 0 : isActive ? 0 : i < active ? tilt : -tilt;
         const rotProp = vertical ? { rotateX: -rot } : { rotateY: rot };
 
         tl.to(panel, { flexGrow: isActive ? grow : 1, ...rotProp, duration: dur, ease }, 0);
@@ -153,10 +178,11 @@ const AccordionGallery = ({
     [
       active,
       count,
-      expandRatio,
+      activeExpandRatio,
       duration,
       ease,
       vertical,
+      isMobile,
       tilt,
       parallax,
       grayscale,
@@ -174,7 +200,7 @@ const AccordionGallery = ({
       const rect = el.getBoundingClientRect();
       const total = vertical ? rect.height : rect.width;
       const usable = Math.max(total - gap * (count - 1), 120);
-      const size = Math.max(140, usable * Math.min(Math.max(expandRatio, 0.2), 0.9) * 1.22);
+      const size = Math.max(140, usable * Math.min(Math.max(activeExpandRatio, 0.2), 0.9) * 1.22);
       mediaSizeRef.current = size;
       el.style.setProperty("--ag-media-size", `${size}px`);
       applyLayout(!firstRunRef.current);
@@ -185,7 +211,7 @@ const AccordionGallery = ({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [applyLayout, gap, count, expandRatio, vertical]);
+  }, [applyLayout, gap, count, activeExpandRatio, vertical]);
 
   useEffect(() => {
     applyLayout(!firstRunRef.current);
@@ -202,7 +228,7 @@ const AccordionGallery = ({
   if (count === 0) return null;
 
   const handleEnter = (i: number) => {
-    if (trigger === "hover") setActive(i);
+    if (trigger === "hover" && !isMobile) setActive(i);
   };
 
   const handleClick = (i: number, e: MouseEvent) => {
@@ -225,10 +251,10 @@ const AccordionGallery = ({
   return (
     <div
       ref={rootRef}
-      className={`flex ${vertical ? "flex-col" : "flex-row"} w-full max-w-full [perspective:1400px] max-[640px]:!flex-col max-[640px]:[perspective:none] ${className}`}
+      className={`flex ${vertical ? "flex-col" : "flex-row"} w-full max-w-full ${isMobile ? "" : "[perspective:1400px]"} ${className}`}
       style={{
         gap: `${gap}px`,
-        height: vertical ? `${Math.round(height * 1.6)}px` : `${height}px`,
+        height: `${containerHeight}px`,
       }}
       role="list"
       aria-label={ariaLabel}
@@ -245,7 +271,9 @@ const AccordionGallery = ({
             ref={(el: HTMLElement | null) => {
               panelRefs.current[i] = el;
             }}
-            className="group relative block min-w-0 min-h-0 flex-[1_1_0] cursor-pointer overflow-hidden bg-ivory-muted no-underline outline-none [transform-style:preserve-3d] [transform-origin:center] [box-shadow:0_10px_28px_-18px_rgba(15,23,42,0.65)] focus-visible:[box-shadow:0_0_0_2px_var(--ag-accent),0_10px_28px_-18px_rgba(15,23,42,0.65)] max-[640px]:min-h-[88px] max-[640px]:!transform-none"
+            className={`group relative block min-w-0 min-h-0 flex-[1_1_0] cursor-pointer overflow-hidden bg-ivory-muted no-underline outline-none [transform-origin:center] [box-shadow:0_10px_28px_-18px_rgba(15,23,42,0.65)] focus-visible:[box-shadow:0_0_0_2px_var(--ag-accent),0_10px_28px_-18px_rgba(15,23,42,0.65)] ${
+              isMobile ? "min-h-[42px]" : "[transform-style:preserve-3d]"
+            }`}
             style={
               {
                 borderRadius: `${radius}px`,
@@ -306,7 +334,11 @@ const AccordionGallery = ({
             </span>
 
             {item.badge !== undefined && (
-              <span className="pointer-events-none absolute top-3 left-3 z-[2] rounded-full bg-black/60 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
+              <span
+                className={`pointer-events-none absolute left-2.5 z-[2] rounded-full bg-black/60 px-2 py-0.5 font-mono text-[10px] font-semibold text-white ${
+                  isMobile && !isActive ? "top-1/2 -translate-y-1/2" : "top-2.5"
+                }`}
+              >
                 {item.badge}
               </span>
             )}
