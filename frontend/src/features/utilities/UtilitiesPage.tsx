@@ -66,15 +66,21 @@ export function UtilitiesPage() {
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {data.helplines.map((h, idx) => {
-            const isPrimaryEmergency =
-              idx < 2 || ["112", "108", "100", "101"].some((n) => h.number.startsWith(n));
+            const helplineTone =
+              idx === 0 || h.number.startsWith("112")
+                ? { text: "text-terracotta", btn: "bg-terracotta text-white dark:text-[#2A0B08]" }
+                : h.number.startsWith("108")
+                  ? { text: "text-terracotta", btn: "bg-terracotta text-white dark:text-[#2A0B08]" }
+                  : h.number.startsWith("181")
+                    ? { text: "text-plum", btn: "bg-plum text-white dark:text-[#2A081A]" }
+                    : h.number.startsWith("1070")
+                      ? { text: "text-saffron", btn: "bg-saffron text-[#1A1000] dark:text-[#1A1000]" }
+                      : { text: "text-teal", btn: "bg-teal text-white dark:text-[#042F2E]" };
             return (
               <Card key={h.number} className="p-5 sm:p-6 flex flex-col justify-between gap-4">
                 <div className="space-y-1.5">
                   <span
-                    className={`font-display text-3xl sm:text-4xl font-bold tabular-nums leading-none block ${
-                      isPrimaryEmergency ? "text-terracotta" : "text-forest"
-                    }`}
+                    className={`font-display text-3xl sm:text-4xl font-bold tabular-nums leading-none block ${helplineTone.text}`}
                   >
                     {h.number}
                   </span>
@@ -86,11 +92,7 @@ export function UtilitiesPage() {
 
                 <a
                   href={`tel:${h.number.split("/")[0].trim()}`}
-                  className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full font-label text-xs font-semibold hover:opacity-90 transition-opacity ${
-                    isPrimaryEmergency
-                      ? "bg-terracotta text-white dark:text-[#3B0A14]"
-                      : "bg-forest text-white dark:text-[#0B1933]"
-                  }`}
+                  className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full font-label text-xs font-semibold hover:opacity-90 transition-opacity ${helplineTone.btn}`}
                 >
                   <Phone className="h-3.5 w-3.5" />
                   <span>
@@ -120,11 +122,10 @@ export function UtilitiesPage() {
                 key={key}
                 type="button"
                 onClick={() => setSchemeCat(key)}
-                className={`shrink-0 min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
-                  schemeCat === key
-                    ? "bg-forest text-white dark:text-[#0B1933] border-forest"
-                    : "bg-ivory-muted/90 text-charcoal border-ivory-border hover:bg-ivory-card"
-                }`}
+                className={`shrink-0 min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${schemeCat === key
+                  ? "bg-forest text-white dark:text-[#0B1933] border-forest"
+                  : "bg-ivory-muted/90 text-charcoal border-ivory-border hover:bg-ivory-card"
+                  }`}
               >
                 {label}
               </button>
@@ -136,7 +137,16 @@ export function UtilitiesPage() {
           {filteredSchemes.map((s) => (
             <Card key={s.slug} className="p-5 sm:p-6 flex flex-col justify-between gap-4">
               <div className="space-y-2.5">
-                <span className="inline-block px-2.5 py-0.5 rounded-full bg-forest-soft text-forest font-label text-[11px] font-semibold capitalize">
+                <span
+                  className={`inline-block px-2.5 py-0.5 rounded-full font-label text-[11px] font-semibold capitalize ${s.category === "women_welfare"
+                    ? "bg-plum-soft text-plum"
+                    : s.category === "agriculture"
+                      ? "bg-emerald-soft text-emerald"
+                      : s.category === "health"
+                        ? "bg-teal-soft text-teal"
+                        : "bg-forest-soft text-forest"
+                    }`}
+                >
                   {schemeCategoryLabel(s.category)}
                 </span>
                 <h3 className="font-display text-lg font-bold text-charcoal leading-snug">
@@ -230,12 +240,12 @@ export function UtilitiesPage() {
                 <span className="capitalize">
                   {lang === "od"
                     ? ({
-                        enam_portal: "ଇ-ନାମ୍ ପୋର୍ଟାଲ୍",
-                        krushak_odisha: "କୃଷକ ଓଡ଼ିଶା",
-                        odisha_gov: "ଓଡ଼ିଶା ସରକାର",
-                        agmarknet: "ଆଗମାର୍କନେଟ୍",
-                        rbi_rates: "ଆରବିଆଇ ଦର",
-                      }[label] ?? label.replace(/_/g, " "))
+                      enam_portal: "ଇ-ନାମ୍ ପୋର୍ଟାଲ୍",
+                      krushak_odisha: "କୃଷକ ଓଡ଼ିଶା",
+                      odisha_gov: "ଓଡ଼ିଶା ସରକାର",
+                      agmarknet: "ଆଗମାର୍କନେଟ୍",
+                      rbi_rates: "ଆରବିଆଇ ଦର",
+                    }[label] ?? label.replace(/_/g, " "))
                     : label.replace(/_/g, " ")}
                 </span>
                 <ExternalLink className="h-3.5 w-3.5" />
