@@ -30,22 +30,124 @@ const PROXIED_MEDIA_HOSTS = new Set([
   "live.staticflickr.com",
 ]);
 
-/** Route hotlink-blocked Wikimedia/Flickr URLs through our allow-listed backend proxy. */
+/** Return a safe direct HTTPS/relative image URL, rejecting broken Openverse /thumb/ URLs. */
 export function resolveMediaUrl(rawUrl?: string | null): string | null {
   if (!rawUrl) return null;
   if (rawUrl.startsWith("/")) return rawUrl;
   try {
     const parsed = new URL(rawUrl);
-    if (PROXIED_MEDIA_HOSTS.has(parsed.hostname.toLowerCase())) {
-      return `${API_BASE}/media/proxy?url=${encodeURIComponent(rawUrl)}`;
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
+    }
+    // Openverse /thumb/ proxy endpoints frequently return HTTP 424 in production
+    if (
+      parsed.hostname.toLowerCase() === "api.openverse.org" &&
+      parsed.pathname.includes("/thumb")
+    ) {
+      return null;
+    }
+    // Reject known locator maps, emblems, flags, or mismatched Wikipedia images
+    const lowPath = decodeURIComponent(parsed.pathname).toLowerCase();
+    const blockedFragments = [
+      "location_map",
+      "locator_map",
+      "_locator",
+      "coat_of_arms",
+      "flag_of_",
+      "gorakshanath.jpg",
+    ];
+    if (blockedFragments.some((frag) => lowPath.includes(frag))) {
+      return null;
     }
     return rawUrl;
   } catch {
     return null;
   }
 }
-const STALE_WINDOW_MS = 15 * 60_000;
+
+const WIKI_THUMB_CACHE = new Map<string, string | null>();
+
+/** Fetch a CORS-enabled real Wikipedia summary image when the backend returns null or a broken Openverse thumb. */
+export async function fetchWikipediaThumb(wikiTitle?: string | null): Promise<string | null> {
+  const key = (wikiTitle ?? "").trim();
+  if (!key) return null;
+  if (WIKI_THUMB_CACHE.has(key)) return WIKI_THUMB_CACHE.get(key) ?? null;
+
+  try {
+    const slug = encodeURIComponent(key.replace(/ /g, "_"));
+    const resp = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
+    if (!resp.ok) {
+      WIKI_THUMB_CACHE.set(key, null);
+      return null;
+    }
+    const json = (await resp.json()) as {
+      originalimage?: { source?: string; width?: number };
+      thumbnail?: { source?: string };
+    };
+    // Prefer thumbnail (fast, CDN-sized) unless missing; fall back to original if reasonable width
+    const candidate =
+      json.thumbnail?.source ||
+      (json.originalimage?.source && (json.originalimage.width ?? 0) <= 2200
+        ? json.originalimage.source
+        : null);
+    const valid = resolveMediaUrl(candidate);
+    WIKI_THUMB_CACHE.set(key, valid);
+    return valid;
+  } catch {
+    WIKI_THUMB_CACHE.set(key, null);
+    return null;
+  }
+}
+
+/** Return the allow-listed backend proxy URL for hotlink-sensitive media hosts. */
+export function getProxiedMediaUrl(rawUrl?: string | null): string | null {
+  if (!rawUrl || rawUrl.startsWith("/")) return null;
+  try {
+    const parsed = new URL(rawUrl);
+    if (PROXIED_MEDIA_HOSTS.has(parsed.hostname.toLowerCase())) {
+      return `${API_BASE}/media/proxy?url=${encodeURIComponent(rawUrl)}`;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Retry a failed direct CDN image once through the backend proxy before hiding it. */
+export function handleMediaImgError(
+  img: HTMLImageElement,
+  rawUrl?: string | null,
+  onExhausted?: () => void
+): void {
+  const alreadyProxied = img.dataset.mediaProxyTried === "1";
+  const proxyUrl = !alreadyProxied ? getProxiedMediaUrl(rawUrl) : null;
+  if (proxyUrl && img.src !== proxyUrl) {
+    img.dataset.mediaProxyTried = "1";
+    img.src = proxyUrl;
+    return;
+  }
+  if (onExhausted) {
+    onExhausted();
+  } else {
+    img.style.display = "none";
+  }
+}
+const STALE_WINDOW_MS = 6 * 60 * 60_000;
 const SESSION_PREFIX = "op:api:";
+
+function getPersistStorage(): Storage | null {
+  try {
+    if (typeof localStorage !== "undefined") return localStorage;
+  } catch {
+    // Ignore blocked localStorage
+  }
+  try {
+    if (typeof sessionStorage !== "undefined") return sessionStorage;
+  } catch {
+    // Ignore blocked sessionStorage
+  }
+  return null;
+}
 
 interface CachedEntry<T> {
   data: T;
@@ -82,18 +184,19 @@ function readCachedEntry<T>(path: string): CachedEntry<T> | null {
     if (now <= mem.staleUntil) return mem;
     MEMORY_CACHE.delete(path);
   }
-  if (typeof sessionStorage === "undefined") return null;
+  const store = getPersistStorage();
+  if (!store) return null;
   try {
-    const raw = sessionStorage.getItem(`${SESSION_PREFIX}${path}`);
+    const raw = store.getItem(`${SESSION_PREFIX}${path}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedEntry<T>;
     if (now <= parsed.staleUntil) {
       MEMORY_CACHE.set(path, parsed);
       return parsed;
     }
-    sessionStorage.removeItem(`${SESSION_PREFIX}${path}`);
+    store.removeItem(`${SESSION_PREFIX}${path}`);
   } catch {
-    // Ignore corrupt or unavailable sessionStorage
+    // Ignore corrupt or unavailable storage
   }
   return null;
 }
@@ -106,11 +209,12 @@ function writeCachedEntry<T>(path: string, data: T, ttlMs: number): void {
     staleUntil: now + Math.max(ttlMs, STALE_WINDOW_MS),
   };
   MEMORY_CACHE.set(path, entry);
-  if (typeof sessionStorage === "undefined") return;
+  const store = getPersistStorage();
+  if (!store) return;
   try {
-    sessionStorage.setItem(`${SESSION_PREFIX}${path}`, JSON.stringify(entry));
+    store.setItem(`${SESSION_PREFIX}${path}`, JSON.stringify(entry));
   } catch {
-    // Ignore storage quota errors
+    // Evict expired cache entries and skip silently if quota is full
   }
 }
 
@@ -124,13 +228,14 @@ export function invalidateApiCache(prefix?: string): void {
   for (const key of Array.from(MEMORY_CACHE.keys())) {
     if (!prefix || key.startsWith(prefix)) MEMORY_CACHE.delete(key);
   }
-  if (typeof sessionStorage === "undefined") return;
+  const store = getPersistStorage();
+  if (!store) return;
   try {
-    for (let i = sessionStorage.length - 1; i >= 0; i--) {
-      const k = sessionStorage.key(i);
+    for (let i = store.length - 1; i >= 0; i--) {
+      const k = store.key(i);
       if (k?.startsWith(SESSION_PREFIX)) {
         const path = k.slice(SESSION_PREFIX.length);
-        if (!prefix || path.startsWith(prefix)) sessionStorage.removeItem(k);
+        if (!prefix || path.startsWith(prefix)) store.removeItem(k);
       }
     }
   } catch {
@@ -282,13 +387,13 @@ export const api = {
     requestJson<FestivalDetailResponse>(apiPaths.festivalDetail(slug), { cacheTtlMs: 10 * 60_000 }),
 
   getDailyBriefing: (params?: { district?: string; target_date?: string }) =>
-    requestJson<DailyBriefingResponse>(apiPaths.dailyBriefing(params), { cacheTtlMs: 90_000 }),
+    requestJson<DailyBriefingResponse>(apiPaths.dailyBriefing(params), { cacheTtlMs: 3 * 60_000 }),
 
   getWeather: (district?: string) =>
-    requestJson<WeatherResponse>(apiPaths.weather(district), { cacheTtlMs: 120_000 }),
+    requestJson<WeatherResponse>(apiPaths.weather(district), { cacheTtlMs: 3 * 60_000 }),
 
   getNews: (params?: { category?: string; district?: string; q?: string; page?: number; page_size?: number }) =>
-    requestJson<NewsListResponse>(apiPaths.news(params), { cacheTtlMs: 90_000 }),
+    requestJson<NewsListResponse>(apiPaths.news(params), { cacheTtlMs: 3 * 60_000 }),
 
   refreshNews: async () => {
     const res = await requestJson<{ status: string; new_articles: number }>("/news/refresh", {
