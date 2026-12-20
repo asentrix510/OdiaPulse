@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Flame, Search, X } from "lucide-react";
 import { useCachedApi, useDebouncedValue } from "../../hooks/useCachedApi.ts";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
-import { api, apiPaths, resolveMediaUrl } from "../../services/api.ts";
+import { api, apiPaths, handleMediaImgError, resolveMediaUrl } from "../../services/api.ts";
 import { useRotatingMedia, type MediaAsset } from "../../utils/districtMedia.ts";
 import { Card } from "../../components/ui/Card.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
@@ -146,13 +146,18 @@ export function FestivalsPage() {
                 >
                   {isGradientCard && festivalPool.length > 0 && (
                     <img
+                      key={festivalPool[(festivalMedia.index + idx) % festivalPool.length].src}
                       src={festivalPool[(festivalMedia.index + idx) % festivalPool.length].src}
                       alt={festivalPool[(festivalMedia.index + idx) % festivalPool.length].alt}
                       loading="lazy"
                       decoding="async"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
+                      referrerPolicy="no-referrer"
+                      onError={(e) =>
+                        handleMediaImgError(
+                          e.currentTarget,
+                          festivalPool[(festivalMedia.index + idx) % festivalPool.length].src
+                        )
+                      }
                       className="absolute inset-0 h-full w-full object-cover opacity-30 group-hover:scale-105 transition-transform duration-500"
                     />
                   )}

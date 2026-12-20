@@ -9,7 +9,6 @@ import {
   Sun,
 } from "lucide-react";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
-import { useTheme } from "../../hooks/useTheme.tsx";
 import { BrandMark } from "../common/BrandMark.tsx";
 import { DistrictDropdown } from "../common/DistrictDropdown.tsx";
 import { LanguageToggle } from "../common/LanguageToggle.tsx";
@@ -39,7 +38,6 @@ function resolveActivePath(pathname: string): string {
 
 export function Navbar({ onOpenNotifications }: NavbarProps) {
   const { lang, t } = useLanguage();
-  const { theme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -79,19 +77,53 @@ export function Navbar({ onOpenNotifications }: NavbarProps) {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-ivory-border bg-ivory/95 backdrop-blur-sm">
-      <div className="mx-auto max-w-7xl px-2.5 sm:px-4 h-16 flex items-center justify-between gap-2">
-        <NavLink to="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0">
-          <BrandMark className="h-8 w-8 sm:h-9 sm:w-9" />
-          <div className="leading-tight min-w-0">
-            <div className="font-display text-base sm:text-lg font-bold text-forest tracking-tight truncate">
-              {t.brand.name}
-            </div>
-            <div className="hidden sm:block lg:hidden text-[11px] text-muted truncate">{t.brand.tagline}</div>
-          </div>
-        </NavLink>
+    <header className="sticky top-0 z-40 bg-ivory/95 backdrop-blur-sm">
+      {/* Editorial Masthead Row */}
+      <div className="border-b border-ivory-border">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 h-16 lg:h-[74px] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-4 min-w-0">
+            <NavLink to="/" className="flex items-center gap-2.5 shrink-0 min-w-0">
+              <BrandMark className="h-8 w-8 lg:hidden" />
+              <div className="flex items-baseline gap-1 min-w-0">
+                <span className="font-display text-xl sm:text-2xl lg:text-[28px] font-extrabold text-charcoal tracking-[-0.04em] leading-none truncate">
+                  {t.brand.name}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-2 w-2 lg:h-2.5 lg:w-2.5 bg-[#B91C1C] shrink-0 translate-y-[-1px]"
+                />
+              </div>
+            </NavLink>
 
-        <nav className="hidden lg:flex flex-1 min-w-0 justify-center px-1" aria-label="Main navigation">
+            <div className="hidden lg:block h-9 w-px bg-ivory-border shrink-0" aria-hidden="true" />
+            <p className="hidden lg:block max-w-[210px] font-mono text-[10px] leading-[1.35] uppercase tracking-[0.12em] text-muted">
+              {t.brand.tagline}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <DistrictDropdown />
+            <button
+              type="button"
+              onClick={onOpenNotifications}
+              aria-label={t.notifications.title}
+              title={t.notifications.title}
+              className="inline-flex h-9 w-9 items-center justify-center border border-ivory-border bg-ivory-card text-charcoal hover:border-charcoal transition-colors cursor-pointer"
+            >
+              <Bell className="h-4 w-4 text-[#B91C1C] dark:text-[#F87171]" />
+            </button>
+            <ThemeToggle />
+            <LanguageToggle />
+          </div>
+        </div>
+      </div>
+
+      {/* Hairline-Ruled Editorial Section Nav Strip (Desktop) */}
+      <nav
+        className="hidden lg:block border-b editorial-rule bg-ivory"
+        aria-label="Main navigation"
+      >
+        <div className="mx-auto max-w-7xl px-6 h-11 flex items-center justify-between">
           <div className="no-scrollbar max-w-full overflow-x-auto flex items-center">
             <RubberSegment
               key={lang}
@@ -103,40 +135,28 @@ export function Navbar({ onOpenNotifications }: NavbarProps) {
                 }
               }}
               trackColor="transparent"
-              thumbColor="var(--color-forest)"
+              thumbColor="#B91C1C"
               textColor="var(--color-charcoal)"
-              activeTextColor={theme === "dark" ? "#0B1933" : "#ffffff"}
+              activeTextColor="#FFFFFF"
               size="md"
-              paddingX={9}
-              radius={18}
-              inset={3}
+              paddingX={12}
+              radius={0}
+              inset={2}
               equalSlots={false}
-              stretch={100}
-              squash={3}
-              speed={1}
-              glide={75}
-              draggable
-              className="shrink-0 [&>button]:text-xs xl:[&>button]:text-[13px] [&>div>span]:text-xs xl:[&>div>span]:text-[13px]"
+              stretch={0}
+              squash={0}
+              speed={1.2}
+              glide={60}
+              draggable={false}
+              className="shrink-0 [&>button]:text-[11px] [&>button]:font-bold [&>button]:uppercase [&>button]:tracking-[0.08em] [&>div>span]:text-[11px] [&>div>span]:font-bold [&>div>span]:uppercase [&>div>span]:tracking-[0.08em]"
               aria-label="Main navigation links"
             />
           </div>
-        </nav>
-
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-          <DistrictDropdown />
-          <button
-            type="button"
-            onClick={onOpenNotifications}
-            aria-label={t.notifications.title}
-            title={t.notifications.title}
-            className="inline-flex items-center justify-center rounded-full border border-ivory-border bg-ivory-card p-1.5 text-charcoal hover:border-forest/40 hover:bg-forest-soft/60 transition-colors cursor-pointer"
-          >
-            <Bell className="h-4 w-4 text-terracotta" />
-          </button>
-          <ThemeToggle />
-          <LanguageToggle />
+          <span className="hidden xl:inline-block font-mono text-[10px] uppercase tracking-[0.14em] text-muted shrink-0">
+            {lang === "od" ? "ଓଡ଼ିଶା ସଂସ୍କରଣ" : "ODISHA EDITION"}
+          </span>
         </div>
-      </div>
+      </nav>
     </header>
   );
 }

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import {
+  ArrowRight,
   ArrowUpRight,
   MapPin,
-  Newspaper,
   RefreshCw,
   Search,
   X,
@@ -11,10 +11,17 @@ import {
 import { useDebouncedValue } from "../../hooks/useCachedApi.ts";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
-import { api, apiPaths, invalidateApiCache, peekApiCache } from "../../services/api.ts";
+import {
+  api,
+  apiPaths,
+  handleMediaImgError,
+  invalidateApiCache,
+  peekApiCache,
+  resolveMediaUrl,
+} from "../../services/api.ts";
 import type { NewsArticle, NewsCategoryItem, NewsListResponse } from "../../types/api.ts";
 import { Card } from "../../components/ui/Card.tsx";
-import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
+import { EditorialLoader } from "../../components/ui/Skeleton.tsx";
 
 export function NewsPage() {
   const { lang, t, pick } = useLanguage();
@@ -98,29 +105,52 @@ export function NewsPage() {
   }
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const formatDate = (iso: string) =>
+    new Date(iso).toLocaleDateString(lang === "od" ? "or-IN" : "en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+
+  const showEditorialFront = page === 1 && !debouncedQuery.trim() && articles.length >= 3;
+  const leadArticle = showEditorialFront ? articles[0] : null;
+  const pickArticles = showEditorialFront ? articles.slice(1, 3) : [];
+  const latestArticles = showEditorialFront ? articles.slice(3, 7) : [];
+  const remainingArticles = showEditorialFront ? articles.slice(7) : articles;
+
+  // Only show a photo when the article itself supplies a real matching image — never substitute unrelated tourist photos
+  const getArticleImage = (article: NewsArticle) => {
+    const direct = resolveMediaUrl(article.image_url);
+    return direct ? { src: direct, alt: article.title } : null;
+  };
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
-      className="space-y-6"
+      className="space-y-8"
     >
-      {/* Stitch Editorial Header */}
-      <header className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 border-b border-ivory-border pb-4">
-        <div className="min-w-0 space-y-1">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-forest">
-            <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t.news.eyebrow}</span>
-          </span>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-charcoal tracking-tight">
+      {/* Editorial News Masthead */}
+      <header className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 border-b editorial-rule pb-5">
+        <div className="min-w-0 space-y-2">
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-charcoal">
+              {t.news.eyebrow}
+            </span>
+            <span className="h-[2px] w-7 bg-[#B91C1C]" aria-hidden="true" />
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+              {pick(district.name)}
+            </span>
+          </div>
+          <h1 className="font-display text-3xl sm:text-[42px] font-extrabold text-charcoal leading-[1.04] tracking-[-0.03em]">
             {t.news.pageTitle}
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
           <div className="relative flex-1 sm:w-64">
-            <Search className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={query}
@@ -130,7 +160,7 @@ export function NewsPage() {
               }}
               placeholder={t.news.searchPlaceholder}
               aria-label={t.common.search}
-              className="w-full min-h-[40px] rounded-full border border-ivory-border bg-ivory-card pl-10 pr-8 py-2 text-xs sm:text-sm text-charcoal focus:outline-none focus:border-forest transition-colors"
+              className="w-full min-h-[40px] border border-ivory-border bg-ivory-card pl-9 pr-8 py-2 text-xs sm:text-sm text-charcoal focus:outline-none focus:border-charcoal transition-colors"
             />
             {query && (
               <button
@@ -140,7 +170,7 @@ export function NewsPage() {
                   setQuery("");
                   setPage(1);
                 }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-ivory-muted cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center text-muted hover:bg-ivory-muted cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -151,7 +181,7 @@ export function NewsPage() {
             type="button"
             onClick={() => void handleRefresh()}
             disabled={refreshing}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-forest px-4 py-2 text-xs font-semibold text-white dark:text-[#0B1933] hover:opacity-95 disabled:opacity-60 transition-opacity cursor-pointer shrink-0"
+            className="inline-flex min-h-[40px] items-center gap-1.5 editorial-cta px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] disabled:opacity-60 transition-colors cursor-pointer shrink-0"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
             <span>{t.news.refresh}</span>
@@ -159,19 +189,19 @@ export function NewsPage() {
         </div>
       </header>
 
-      {/* Category Pills & Scope Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+      {/* Hairline-Ruled Category Strip & Scope Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ivory-border pb-3">
+        <div className="no-scrollbar flex items-center gap-5 overflow-x-auto pb-1">
           <button
             type="button"
             onClick={() => {
               setCategory("");
               setPage(1);
             }}
-            className={`shrink-0 min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
+            className={`shrink-0 pb-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.1em] border-b-2 transition-colors cursor-pointer ${
               category === ""
-                ? "bg-forest text-white dark:text-[#0B1933] border-forest"
-                : "bg-ivory-muted/90 text-charcoal border-ivory-border hover:bg-ivory-card"
+                ? "text-[#B91C1C] dark:text-[#F87171] border-[#B91C1C]"
+                : "text-muted border-transparent hover:text-charcoal"
             }`}
           >
             {t.festivals.allCategories}
@@ -184,10 +214,10 @@ export function NewsPage() {
                 setCategory(c.key);
                 setPage(1);
               }}
-              className={`shrink-0 min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
+              className={`shrink-0 pb-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.1em] border-b-2 transition-colors cursor-pointer ${
                 category === c.key
-                  ? "bg-forest text-white dark:text-[#0B1933] border-forest"
-                  : "bg-ivory-muted/90 text-charcoal border-ivory-border hover:bg-ivory-card"
+                  ? "text-[#B91C1C] dark:text-[#F87171] border-[#B91C1C]"
+                  : "text-muted border-transparent hover:text-charcoal"
               }`}
             >
               {pick(c.label)}
@@ -199,7 +229,7 @@ export function NewsPage() {
           <div
             role="group"
             aria-label="News locality scope"
-            className="inline-flex p-1 rounded-full bg-ivory-muted border border-ivory-border shrink-0"
+            className="inline-flex border editorial-rule bg-ivory-card shrink-0"
           >
             <button
               type="button"
@@ -207,10 +237,8 @@ export function NewsPage() {
                 setDistrictOnly(true);
                 setPage(1);
               }}
-              className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                districtOnly
-                  ? "bg-forest text-white dark:text-[#0B1933]"
-                  : "text-muted hover:text-charcoal"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors cursor-pointer ${
+                districtOnly ? "editorial-cta" : "text-muted hover:text-charcoal"
               }`}
             >
               <MapPin className="h-3 w-3" />
@@ -225,10 +253,8 @@ export function NewsPage() {
                 setDistrictOnly(false);
                 setPage(1);
               }}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                !districtOnly
-                  ? "bg-forest text-white dark:text-[#0B1933]"
-                  : "text-muted hover:text-charcoal"
+              className={`px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] border-l border-ivory-border transition-colors cursor-pointer ${
+                !districtOnly ? "editorial-cta" : "text-muted hover:text-charcoal"
               }`}
             >
               {t.news.allOdisha}
@@ -244,84 +270,295 @@ export function NewsPage() {
       )}
 
       {loading && !error ? (
-        <PageSkeleton cards={4} />
+        <EditorialLoader />
       ) : articles.length === 0 ? (
-        <Card className="py-12 text-center text-sm text-muted">
+        <Card className="py-12 text-center font-serif text-base text-muted">
           {t.news.noArticles}
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {articles.map((a) => (
-            <a
-              key={a.id}
-              href={a.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block group"
-            >
-              <Card
-                interactive
-                className="h-full p-5 sm:p-6 flex flex-col justify-between gap-4 hover:border-forest/40"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-forest-soft text-forest text-[11px] font-semibold">
-                      {pick(a.category_label)}
+        <div className="space-y-10">
+          {/* Lead Editorial Feature Story (Inspired by The Cultural Review Hero) */}
+          {leadArticle && (
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch border-b editorial-rule pb-10">
+              <div className="lg:col-span-5 flex flex-col justify-between gap-5">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-[0.15em] text-[#B91C1C] dark:text-[#F87171]">
+                      {leadArticle.source_name}
                     </span>
-                    {a.district_slug && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-ivory-muted text-charcoal/85 border border-ivory-border text-[11px] font-semibold capitalize">
-                        {a.district_slug.replace(/-/g, " ")}
-                      </span>
-                    )}
+                    <span className="h-[2px] w-6 bg-[#B91C1C]" aria-hidden="true" />
+                    <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+                      {formatDate(leadArticle.published_at)}
+                    </span>
                   </div>
 
-                  <h2 className="font-display text-lg sm:text-xl font-bold text-charcoal group-hover:text-forest transition-colors leading-snug">
-                    {a.title}
+                  <h2 className="font-display text-3xl sm:text-[40px] font-extrabold text-charcoal leading-[1.06] tracking-[-0.03em]">
+                    <a
+                      href={leadArticle.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-[#B91C1C] dark:hover:text-[#F87171] transition-colors"
+                    >
+                      {leadArticle.title}
+                    </a>
                   </h2>
 
-                  {a.summary && (
-                    <p className="text-sm text-muted line-clamp-3 leading-relaxed">
-                      {a.summary}
+                  {leadArticle.summary && (
+                    <p className="font-serif text-[17px] leading-[1.6] text-muted line-clamp-4">
+                      {leadArticle.summary}
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-ivory-border text-xs">
-                  <span className="text-muted truncate">
-                    {a.source_name} •{" "}
-                    {new Date(a.published_at).toLocaleDateString(
-                      lang === "od" ? "or-IN" : "en-IN"
-                    )}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-forest shrink-0">
-                    <span>{t.news.readFullStory}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <a
+                  href={leadArticle.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="self-start inline-flex min-h-[42px] items-center gap-2 editorial-cta px-6 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors"
+                >
+                  <span>{t.news.readFullStory}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </a>
+              </div>
+
+              {(() => {
+                const img = getArticleImage(leadArticle);
+                if (img) {
+                  return (
+                    <a
+                      href={leadArticle.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="lg:col-span-7 relative min-h-[300px] sm:min-h-[360px] flex group overflow-hidden"
+                    >
+                      <div
+                        aria-hidden="true"
+                        className="hidden sm:block absolute top-0 right-0 bottom-0 w-[44%] editorial-crimson-block"
+                      />
+                      <div className="relative z-10 w-full sm:w-[92%] bg-[#141416] overflow-hidden flex flex-col justify-end">
+                        <img
+                          key={img.src}
+                          src={img.src}
+                          alt={img.alt}
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => handleMediaImgError(e.currentTarget, img.src)}
+                          className="absolute inset-0 h-full w-full object-cover contrast-[1.06] group-hover:scale-[1.03] transition-transform duration-500"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                        <div className="relative z-10 p-5 sm:p-7 flex items-end justify-between gap-4">
+                          <div className="border-l-4 border-[#DC2626] pl-4">
+                            <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-white/85 block">
+                              {pick(leadArticle.category_label)}
+                            </span>
+                            <span className="font-display text-2xl sm:text-3xl font-extrabold uppercase text-white leading-tight block mt-1">
+                              {leadArticle.district_slug
+                                ? leadArticle.district_slug.replace(/-/g, " ")
+                                : t.news.allOdisha}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </a>
+                  );
+                }
+                return (
+                  <a
+                    href={leadArticle.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="lg:col-span-7 editorial-crimson-block text-white p-7 sm:p-10 flex flex-col justify-between gap-6 group"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-white/85">
+                        {pick(leadArticle.category_label)}
+                      </span>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/80">
+                        {leadArticle.district_slug
+                          ? leadArticle.district_slug.replace(/-/g, " ")
+                          : t.news.allOdisha}
+                      </span>
+                    </div>
+                    <div className="border-l-4 border-white/85 pl-5 space-y-2">
+                      <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/85 block">
+                        {leadArticle.source_name}
+                      </span>
+                      <p className="font-display text-2xl sm:text-3xl font-extrabold leading-tight text-white group-hover:underline underline-offset-4">
+                        {leadArticle.title}
+                      </p>
+                    </div>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/80">
+                      {formatDate(leadArticle.published_at)}
+                    </span>
+                  </a>
+                );
+              })()}
+            </section>
+          )}
+
+          {/* Two-Column Magazine Band: 2-Up Feature News + Latest Dispatches */}
+          {showEditorialFront && (
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 items-start border-b editorial-rule pb-10">
+              <div className="lg:col-span-8 lg:pr-8 space-y-5">
+                <div className="flex items-center justify-between border-b editorial-rule pb-2">
+                  <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-charcoal">
+                    {lang === "od" ? "ମୁଖ୍ୟ ସମ୍ବାଦ" : "TOP STORIES"}
                   </span>
                 </div>
-              </Card>
-            </a>
-          ))}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {pickArticles.map((a) => {
+                    const img = getArticleImage(a);
+                    return (
+                      <a
+                        key={a.id}
+                        href={a.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`group flex flex-col gap-3 ${
+                          img ? "" : "border border-ivory-border bg-ivory-card p-5 justify-between hover:border-charcoal/60 transition-colors"
+                        }`}
+                      >
+                        {img && (
+                          <div className="relative aspect-[16/10] w-full overflow-hidden bg-ivory-muted">
+                            <img
+                              key={img.src}
+                              src={img.src}
+                              alt={img.alt}
+                              loading="lazy"
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              onError={(e) => handleMediaImgError(e.currentTarget, img.src)}
+                              className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                            />
+                          </div>
+                        )}
+                        <div className="space-y-2">
+                          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#B91C1C] dark:text-[#F87171] block">
+                            {a.source_name} • {formatDate(a.published_at)}
+                          </span>
+                          <h3 className="font-display text-xl font-extrabold leading-snug text-charcoal group-hover:text-[#B91C1C] dark:group-hover:text-[#F87171] transition-colors">
+                            {a.title}
+                          </h3>
+                          {a.summary && (
+                            <p className="font-serif text-[15px] text-muted line-clamp-3 leading-relaxed">
+                              {a.summary}
+                            </p>
+                          )}
+                        </div>
+                        {!img && (
+                          <span className="inline-flex items-center gap-1 pt-2 border-t border-ivory-border font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-charcoal group-hover:text-[#B91C1C] dark:group-hover:text-[#F87171]">
+                            <span>{t.news.readFullStory}</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </span>
+                        )}
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <aside className="lg:col-span-4 lg:border-l lg:border-ivory-border lg:pl-8 space-y-4">
+                <div className="border-b editorial-rule pb-2">
+                  <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-charcoal">
+                    {lang === "od" ? "ସର୍ବଶେଷ" : "THE LATEST"}
+                  </span>
+                </div>
+                <div className="divide-y divide-ivory-border">
+                  {latestArticles.map((a) => (
+                    <a
+                      key={a.id}
+                      href={a.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group py-4 first:pt-1 flex items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#B91C1C] dark:text-[#F87171]">
+                          {a.source_name}
+                        </span>
+                        <h3 className="font-display text-[17px] font-bold leading-snug text-charcoal group-hover:text-[#B91C1C] dark:group-hover:text-[#F87171] transition-colors">
+                          {a.title}
+                        </h3>
+                        <span className="font-mono text-[10px] uppercase text-muted block">
+                          {formatDate(a.published_at)}
+                        </span>
+                      </div>
+                      <ArrowUpRight className="h-4 w-4 text-muted group-hover:text-[#B91C1C] shrink-0 mt-1" />
+                    </a>
+                  ))}
+                </div>
+              </aside>
+            </section>
+          )}
+
+          {/* Remaining Odia News Grid */}
+          {remainingArticles.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-0 divide-y divide-ivory-border border-b border-ivory-border">
+              {remainingArticles.map((a) => (
+                <a
+                  key={a.id}
+                  href={a.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group py-5 flex flex-col justify-between gap-3"
+                >
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em]">
+                      <span className="font-bold text-[#B91C1C] dark:text-[#F87171]">
+                        {a.source_name}
+                      </span>
+                      <span className="text-muted">•</span>
+                      <span className="text-muted">{formatDate(a.published_at)}</span>
+                      {a.district_slug && (
+                        <>
+                          <span className="text-muted">•</span>
+                          <span className="text-charcoal/80">
+                            {a.district_slug.replace(/-/g, " ")}
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-charcoal group-hover:text-[#B91C1C] dark:group-hover:text-[#F87171] transition-colors leading-snug">
+                      {a.title}
+                    </h2>
+
+                    {a.summary && (
+                      <p className="font-serif text-[15px] text-muted line-clamp-2 leading-relaxed">
+                        {a.summary}
+                      </p>
+                    )}
+                  </div>
+
+                  <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-charcoal group-hover:text-[#B91C1C] dark:group-hover:text-[#F87171]">
+                    <span>{t.news.readFullStory}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </span>
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {!loading && articles.length > 0 && (
-        <div className="flex items-center justify-between border-t border-ivory-border pt-4">
+        <div className="flex items-center justify-between pt-2">
           <button
             type="button"
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
-            className="min-h-[40px] rounded-full border border-ivory-border bg-ivory-card px-4 py-1.5 text-xs font-semibold text-charcoal hover:bg-ivory-muted disabled:opacity-40 transition-colors cursor-pointer"
+            className="min-h-[40px] border editorial-rule bg-ivory-card px-4 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-charcoal hover:bg-ivory-muted disabled:opacity-40 transition-colors cursor-pointer"
           >
             ← {t.common.previous}
           </button>
-          <span className="font-mono text-xs sm:text-sm text-muted">
+          <span className="font-mono text-xs uppercase tracking-[0.1em] text-muted">
             {t.news.pageLabel} {page} {t.news.ofLabel} {totalPages}
           </span>
           <button
             type="button"
             disabled={page >= totalPages}
             onClick={() => setPage((p) => p + 1)}
-            className="min-h-[40px] rounded-full border border-ivory-border bg-ivory-card px-4 py-1.5 text-xs font-semibold text-charcoal hover:bg-ivory-muted disabled:opacity-40 transition-colors cursor-pointer"
+            className="min-h-[40px] border editorial-rule bg-ivory-card px-4 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-charcoal hover:bg-ivory-muted disabled:opacity-40 transition-colors cursor-pointer"
           >
             {t.common.next} →
           </button>
