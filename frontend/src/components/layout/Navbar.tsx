@@ -80,23 +80,32 @@ export function Navbar({ onOpenNotifications }: NavbarProps) {
     <header className="sticky top-0 z-40 bg-ivory/95 backdrop-blur-sm">
       {/* Editorial Masthead Row */}
       <div className="border-b border-ivory-border">
-        <div className="mx-auto max-w-7xl px-3 sm:px-6 h-16 lg:h-[74px] flex items-center justify-between gap-3">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 h-16 lg:h-[80px] flex items-center justify-between gap-3">
           <div className="flex items-center gap-4 min-w-0">
-            <NavLink to="/" className="flex items-center gap-2.5 shrink-0 min-w-0">
-              <BrandMark className="h-8 w-8 lg:hidden" />
-              <div className="flex items-baseline gap-1 min-w-0">
-                <span className="font-display text-xl sm:text-2xl lg:text-[28px] font-extrabold text-charcoal tracking-[-0.04em] leading-none truncate">
-                  {t.brand.name}
+            <NavLink
+              to="/"
+              className="group flex items-center gap-2.5 sm:gap-3 shrink-0 min-w-0"
+              aria-label="OdiaPulse Home"
+            >
+              <BrandMark className="h-9 w-9 sm:h-10 sm:w-10 lg:h-11 lg:w-11" />
+              <div className="flex flex-col leading-none min-w-0">
+                <div className="flex items-baseline gap-1 min-w-0">
+                  <span className="font-display text-xl sm:text-2xl lg:text-[28px] font-extrabold text-charcoal tracking-[-0.04em] leading-none truncate group-hover:text-[#B91C1C] dark:group-hover:text-[#F87171] transition-colors">
+                    {t.brand.name}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-2 w-2 lg:h-2.5 lg:w-2.5 bg-[#B91C1C] shrink-0 translate-y-[-1px]"
+                  />
+                </div>
+                <span className="mt-1 font-odia text-[10px] sm:text-[11px] font-semibold tracking-[0.06em] text-[#B91C1C] dark:text-[#F87171] leading-none truncate">
+                  {lang === "en" ? "ଓଡ଼ିଆ ପଲ୍ସ" : "ODIAPULSE"}
                 </span>
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-2 w-2 lg:h-2.5 lg:w-2.5 bg-[#B91C1C] shrink-0 translate-y-[-1px]"
-                />
               </div>
             </NavLink>
 
-            <div className="hidden lg:block h-9 w-px bg-ivory-border shrink-0" aria-hidden="true" />
-            <p className="hidden lg:block max-w-[210px] font-mono text-[10px] leading-[1.35] uppercase tracking-[0.12em] text-muted">
+            <div className="hidden lg:block h-10 w-px bg-ivory-border shrink-0" aria-hidden="true" />
+            <p className="hidden lg:block max-w-[230px] font-mono text-[10px] leading-[1.4] uppercase tracking-[0.12em] text-muted">
               {t.brand.tagline}
             </p>
           </div>
