@@ -34,10 +34,13 @@ _TAG_RE = re.compile(r"<[^>]+>")
 _REFRESH_LOCK = asyncio.Lock()
 
 
-def _clean_html(raw: str) -> str:
-    """Strip HTML tags and normalize whitespace for RSS summaries."""
+def _clean_html(raw: str, max_len: int = 500) -> str:
+    """Strip HTML tags and normalize whitespace for brief RSS headlines/excerpts."""
     text = unescape(_TAG_RE.sub(" ", raw or ""))
-    return " ".join(text.split())[:600]
+    cleaned = " ".join(text.split())
+    if len(cleaned) <= max_len:
+        return cleaned
+    return cleaned[: max_len - 1].rsplit(" ", 1)[0].rstrip(",;:-") + "…"
 
 
 def _normalize_title_hash(title: str) -> str:
@@ -67,17 +70,9 @@ def _parse_pub_date(entry: Any) -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _extract_image(entry: Any) -> Optional[str]:
-    media = entry.get("media_content") or entry.get("media_thumbnail")
-    if isinstance(media, list) and media:
-        url = media[0].get("url")
-        if url:
-            return url
-    enclosures = entry.get("enclosures")
-    if isinstance(enclosures, list) and enclosures:
-        href = enclosures[0].get("href") or enclosures[0].get("url")
-        if href:
-            return href
+def _extract_image(entry: Any, source_name: str = "") -> Optional[str]:
+    """Never hotlink copyrighted third-party publisher photos from RSS feeds."""
+    del entry, source_name
     return None
 
 
@@ -101,7 +96,7 @@ async def _fetch_single_feed(
             title = _clean_html(entry.get("title") or "")
             if not link or not title:
                 continue
-            summary = _clean_html(entry.get("summary") or entry.get("description") or "")
+            summary = _clean_html(entry.get("summary") or entry.get("description") or "", max_len=220)
             category = categorize_article(
                 title, summary, feed.default_category, source_name=feed.name
             )
@@ -116,7 +111,7 @@ async def _fetch_single_feed(
                     "category": category,
                     "district_slug": district_slug,
                     "language": feed.language,
-                    "image_url": _extract_image(entry),
+                    "image_url": _extract_image(entry, source_name=feed.name),
                     "published_at": _parse_pub_date(entry),
                     "is_fallback": False,
                 }

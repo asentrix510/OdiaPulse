@@ -176,6 +176,41 @@ ODISHA_HELPLINES: List[HelplineItem] = [
         name=BilingualText(en="Cyber Crime Helpline", od="ସାଇବର କ୍ରାଇମ୍ ହେଲ୍ପଲାଇନ"),
         description=BilingualText(en="Report financial fraud and online cyber incidents promptly.", od="ଅନଲାଇନ୍ ଠକେଇ ଓ ସାଇବର ଅପରାଧ ଅଭିଯୋଗ ପାଇଁ।"),
     ),
+    HelplineItem(
+        number="104",
+        name=BilingualText(en="Odisha Health Advisory (NHM)", od="ଓଡ଼ିଶା ସ୍ୱାସ୍ଥ୍ୟ ପରାମର୍ଶ"),
+        description=BilingualText(en="Medical guidance, health schemes, and grievance line.", od="ଡାକ୍ତରୀ ପରାମର୍ଶ ଓ ସ୍ୱାସ୍ଥ୍ୟ ଯୋଜନା ସୂଚନା।"),
+    ),
+    HelplineItem(
+        number="1098",
+        name=BilingualText(en="Childline India", od="ଚାଇଲ୍ଡଲାଇନ ଶିଶୁ ସୁରକ୍ଷା"),
+        description=BilingualText(en="24x7 protection and rescue for children in distress.", od="ଅସହାୟ ଶିଶୁଙ୍କ ସୁରକ୍ଷା ଓ ଉଦ୍ଧାର ପାଇଁ ୨୪ ଘଣ୍ଟିଆ ସେବା।"),
+    ),
+    HelplineItem(
+        number="1912",
+        name=BilingualText(en="Electricity Outage & Billing", od="ବିଦ୍ୟୁତ୍ ସେବା ଓ ଅଭିଯୋଗ"),
+        description=BilingualText(en="TPCODL, TPWODL, TPSODL & TPNODL centralized helpline.", od="ସାରା ଓଡ଼ିଶାର ବିଦ୍ୟୁତ୍ ବିଭ୍ରାଟ ଓ ବିଲ୍ ଅଭିଯୋଗ ପାଇଁ।"),
+    ),
+    HelplineItem(
+        number="155333",
+        name=BilingualText(en="Krushi Samruddhi / Ama Krushi", od="କୃଷି ସମୃଦ୍ଧି / ଆମ କୃଷି"),
+        description=BilingualText(en="Odisha agriculture advisory and crop management helpline.", od="ଓଡ଼ିଶାର ଚାଷୀଙ୍କ ପାଇଁ କୃଷି ପରାମର୍ଶ ସେବା।"),
+    ),
+    HelplineItem(
+        number="1800-180-1551",
+        name=BilingualText(en="Kisan Call Centre", od="କିଷାନ କଲ୍ ସେଣ୍ଟର"),
+        description=BilingualText(en="National toll-free farming helpline in Odia and English.", od="ଓଡ଼ିଆ ଓ ଇଂରାଜୀରେ ଚାଷୀଙ୍କ ପାଇଁ ଦେୟମୁକ୍ତ ସହାୟତା।"),
+    ),
+    HelplineItem(
+        number="1064",
+        name=BilingualText(en="Odisha Vigilance Anti-Corruption", od="ଓଡ଼ିଶା ଭିଜିଲାନ୍ସ ହେଲ୍ପଲାଇନ"),
+        description=BilingualText(en="Report bribery or corruption involving public offices.", od="ସରକାରୀ ଦୁର୍ନୀତି ଓ ଲାଞ୍ଚ ଅଭିଯୋଗ ଜଣାନ୍ତୁ।"),
+    ),
+    HelplineItem(
+        number="1800-208-1414",
+        name=BilingualText(en="Odisha Tourism (OTDC)", od="ଓଡ଼ିଶା ପର୍ଯ୍ୟଟନ ସହାୟତା"),
+        description=BilingualText(en="Travel guidance, Panthanivas bookings, and tourist help.", od="ପର୍ଯ୍ୟଟନ ସୂଚନା ଓ ପାନ୍ଥନିବାସ ସହାୟତା।"),
+    ),
 ]
 
 
@@ -239,7 +274,7 @@ async def get_utilities_overview(district_slug: str = "khordha") -> UtilityHubOv
     """Return Utility Hub overview: currency rates, Odisha schemes, helplines, and official pointers."""
     slug = (district_slug or "khordha").strip().lower()
     cache_key = f"utilities:overview:{slug}"
-    cached = cache.get(cache_key)
+    cached = await cache.aget_model(cache_key, UtilityHubOverviewResponse)
     if cached is not None:
         return cached
 
@@ -255,12 +290,15 @@ async def get_utilities_overview(district_slug: str = "khordha") -> UtilityHubOv
             od="ଆପଣଙ୍କ ଜିଲ୍ଲାର ଦୈନିକ ମଣ୍ଡି ଦର ଜାଣିବା ପାଇଁ ସରକାରୀ e-NAM (enam.gov.in) ଓ ଓଡ଼ିଶା କୃଷି ପୋର୍ଟାଲ୍ ଦେଖନ୍ତୁ।",
         ),
         reference_notes={
-            "enam_portal": "https://enam.gov.in/web/dashboard/trade-data",
             "odisha_gov": "https://odisha.gov.in/",
+            "janasunani": "https://janasunani.odisha.gov.in/",
+            "scholarship": "https://scholarship.odisha.gov.in/",
+            "krushak_odisha": "https://krushak.odisha.gov.in/",
+            "enam_portal": "https://enam.gov.in/web/dashboard/trade-data",
             "osdma": "https://www.osdma.org/",
         },
         disclaimer=None,
     )
     if not currency.is_fallback:
-        cache.set(cache_key, overview, ttl_seconds=300)
+        await cache.aset_model(cache_key, overview, ttl_seconds=300)
     return overview

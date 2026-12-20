@@ -69,7 +69,7 @@ async def build_daily_briefing(
     d = target_date or now_ist.date()
     district = get_district_or_default(district_slug)
     cache_key = f"briefing:{d.isoformat()}:{district.slug}:{_greeting_period(now_ist.hour)}"
-    cached = cache.get(cache_key)
+    cached = await cache.aget_model(cache_key, DailyBriefingResponse)
     if cached is not None:
         return cached
 
@@ -118,5 +118,5 @@ async def build_daily_briefing(
             attribution=culture_media.attribution if culture_media else None,
         ),
     )
-    cache.set(cache_key, response, ttl_seconds=120)
+    await cache.aset_model(cache_key, response, ttl_seconds=300)
     return response

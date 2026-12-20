@@ -49,8 +49,11 @@ _BAD_WORDS = (
     "icon",
     "flag",
     "map",
+    "location_map",
+    "locator_map",
     "diagram",
     "coat_of_arms",
+    "emblem",
     "seal",
     "locator",
     "stamp",
@@ -350,6 +353,46 @@ async def _commons_fallback_search(query: str) -> Optional[PhotoCandidate]:
         return None
 
 
+_GENERIC_QUERY_WORDS = frozenset(
+    {
+        "temple",
+        "shrine",
+        "waterfall",
+        "falls",
+        "lake",
+        "beach",
+        "hill",
+        "hills",
+        "river",
+        "dam",
+        "park",
+        "sanctuary",
+        "fort",
+        "palace",
+        "museum",
+        "town",
+        "cave",
+        "caves",
+        "odisha",
+        "india",
+        "district",
+    }
+)
+
+
+def _matches_query_subject(query: str, title: str, url: str) -> bool:
+    """Require at least one distinctive subject word from the query in the fallback image title or URL."""
+    haystack = f"{title} {url}".lower()
+    keywords = [
+        tok
+        for tok in "".join(ch if ch.isalnum() else " " for ch in query.lower()).split()
+        if len(tok) >= 4 and tok not in _GENERIC_QUERY_WORDS
+    ]
+    if not keywords:
+        return False
+    return any(k in haystack for k in keywords)
+
+
 async def _resolve_best_photo(
     query: str,
     wiki_candidate: Optional[PhotoCandidate],
@@ -357,11 +400,10 @@ async def _resolve_best_photo(
     sem: asyncio.Semaphore,
     allow_slow_fallbacks: bool = True,
 ) -> Optional[PhotoCandidate]:
-    """Fast-path valid Wikipedia photos; only query Openverse/Commons when missing or disabled."""
+    """Fast-path valid Wikipedia photos; only accept fallback photos that match the exact subject."""
     if not allow_slow_fallbacks:
         return wiki_candidate
 
-    # Keep any valid quality-filtered Wikipedia photo immediately (avoids slow 10-15s Openverse stalls)
     if wiki_candidate and wiki_score >= 40:
         return wiki_candidate
 
@@ -369,17 +411,16 @@ async def _resolve_best_photo(
         settings = get_settings()
         if settings.pexels_api_key.strip():
             pexels = await _search_pexels(query)
-            if pexels:
+            if pexels and _matches_query_subject(query, pexels[1], pexels[0]):
                 return pexels
         if settings.unsplash_access_key.strip():
             unsplash = await _search_unsplash(query)
-            if unsplash:
+            if unsplash and _matches_query_subject(query, unsplash[1], unsplash[0]):
                 return unsplash
 
         if wiki_candidate:
             return wiki_candidate
 
-        # Race Openverse and Commons fallback concurrently under a strict 3s cap
         try:
             ov_res, commons_res = await asyncio.wait_for(
                 asyncio.gather(
@@ -390,9 +431,12 @@ async def _resolve_best_photo(
                 timeout=3.0,
             )
             if isinstance(ov_res, tuple) and ov_res:
-                return ov_res[0]
+                cand = ov_res[0]
+                if _matches_query_subject(query, cand[1], cand[0]):
+                    return cand
             if isinstance(commons_res, tuple) and commons_res:
-                return commons_res
+                if _matches_query_subject(query, commons_res[1], commons_res[0]):
+                    return commons_res
         except asyncio.TimeoutError:
             return None
         return None
@@ -401,7 +445,7 @@ async def _resolve_best_photo(
 async def get_district_places(district_slug: Optional[str] = None) -> DistrictPlacesResponse:
     """Return 10 popular real places for a district with best-available copyright-free photos."""
     district = get_district_or_default(district_slug)
-    cache_key = f"media:places:v3:{district.slug}"
+    cache_key = f"media:places:v5:{district.slug}"
     cached = await cache.aget_model(cache_key, DistrictPlacesResponse)
     if cached is not None:
         return cached
@@ -466,6 +510,18 @@ async def get_district_places(district_slug: Optional[str] = None) -> DistrictPl
                     )
                 )
 
+    # Deduplicate repeated image URLs within a single district so cards never show cloned photos
+    seen_urls: set[str] = set()
+    deduped_places: List[DistrictPlaceItem] = []
+    for item in places:
+        if item.image_url and item.image_url in seen_urls:
+            deduped_places.append(item.model_copy(update={"image_url": None}))
+        else:
+            if item.image_url:
+                seen_urls.add(item.image_url)
+            deduped_places.append(item)
+    places = deduped_places
+
     response = DistrictPlacesResponse(
         district_slug=district.slug,
         district_name=BilingualText(en=district.name_en, od=district.name_od),
@@ -480,7 +536,7 @@ async def get_district_places(district_slug: Optional[str] = None) -> DistrictPl
 async def get_cultural_highlight_media(title_en: str) -> MediaAssetResponse:
     """Return an exact real copyright-free photo for a Daily Cultural Highlight."""
     wiki_title = CULTURAL_HIGHLIGHT_WIKI_TITLES.get(title_en, title_en)
-    cache_key = f"media:culture:v3:{wiki_title.lower()}"
+    cache_key = f"media:culture:v4:{wiki_title.lower()}"
     cached = await cache.aget_model(cache_key, MediaAssetResponse)
     if cached is not None:
         return cached
@@ -511,7 +567,7 @@ async def get_cultural_highlight_media(title_en: str) -> MediaAssetResponse:
 
 async def get_festival_media_pool() -> FestivalMediaResponse:
     """Return high-quality real copyright-free Odisha festival & temple photographs."""
-    cache_key = "media:festivals:v3:pool"
+    cache_key = "media:festivals:v4:pool"
     cached = await cache.aget_model(cache_key, FestivalMediaResponse)
     if cached is not None:
         return cached
