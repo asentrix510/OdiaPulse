@@ -43,6 +43,7 @@ export interface AccordionGalleryProps {
   grayscale?: boolean;
   className?: string;
   ariaLabel?: string;
+  onImageExhausted?: (rawUrl: string) => void;
 }
 
 const AccordionGallery = ({
@@ -68,6 +69,7 @@ const AccordionGallery = ({
   grayscale = true,
   className = "",
   ariaLabel = "Image accordion gallery",
+  onImageExhausted,
 }: AccordionGalleryProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRefs = useRef<(HTMLElement | null)[]>([]);
@@ -311,6 +313,7 @@ const AccordionGallery = ({
           return { ...prev, [rawUrl]: 1 };
         }
       }
+      onImageExhausted?.(rawUrl);
       return { ...prev, [rawUrl]: 2 };
     });
   };

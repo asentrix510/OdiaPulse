@@ -76,27 +76,115 @@ export async function fetchWikipediaThumb(wikiTitle?: string | null): Promise<st
   try {
     const slug = encodeURIComponent(key.replace(/ /g, "_"));
     const resp = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
+    if (resp.ok) {
+      const json = (await resp.json()) as {
+        originalimage?: { source?: string; width?: number };
+        thumbnail?: { source?: string };
+      };
+      const candidate =
+        json.thumbnail?.source ||
+        (json.originalimage?.source && (json.originalimage.width ?? 0) <= 2200
+          ? json.originalimage.source
+          : null);
+      const valid = resolveMediaUrl(candidate);
+      if (valid) {
+        WIKI_THUMB_CACHE.set(key, valid);
+        return valid;
+      }
+    }
+  } catch {
+    // Fall through to strict Wikimedia Commons search
+  }
+
+  // Fallback: CORS-enabled Wikimedia Commons search with strict filename & keyword verification
+  try {
+    const keywords = key
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]+/g, " ")
+      .split(/\s+/)
+      .filter(
+        (w) =>
+          w.length >= 4 &&
+          !new Set([
+            "temple",
+            "shrine",
+            "waterfall",
+            "falls",
+            "hill",
+            "hills",
+            "river",
+            "lake",
+            "beach",
+            "dam",
+            "palace",
+            "fort",
+            "park",
+            "sanctuary",
+            "complex",
+            "site",
+            "buddhist",
+            "odisha",
+            "india",
+          ]).has(w)
+      );
+
+    if (keywords.length === 0) {
+      WIKI_THUMB_CACHE.set(key, null);
+      return null;
+    }
+
+    const url =
+      `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*` +
+      `&generator=search&gsrnamespace=6&gsrlimit=6` +
+      `&gsrsearch=${encodeURIComponent(`${key} Odisha`)}` +
+      `&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=800`;
+    const resp = await fetch(url);
     if (!resp.ok) {
       WIKI_THUMB_CACHE.set(key, null);
       return null;
     }
-    const json = (await resp.json()) as {
-      originalimage?: { source?: string; width?: number };
-      thumbnail?: { source?: string };
+    const data = (await resp.json()) as {
+      query?: {
+        pages?: Record<
+          string,
+          {
+            title?: string;
+            imageinfo?: Array<{
+              mime?: string;
+              url?: string;
+              thumburl?: string;
+              width?: number;
+              height?: number;
+            }>;
+          }
+        >;
+      };
     };
-    // Prefer thumbnail (fast, CDN-sized) unless missing; fall back to original if reasonable width
-    const candidate =
-      json.thumbnail?.source ||
-      (json.originalimage?.source && (json.originalimage.width ?? 0) <= 2200
-        ? json.originalimage.source
-        : null);
-    const valid = resolveMediaUrl(candidate);
-    WIKI_THUMB_CACHE.set(key, valid);
-    return valid;
+    const pages = Object.values(data.query?.pages ?? {});
+    for (const page of pages) {
+      const titleLow = (page.title ?? "").toLowerCase();
+      if (!titleLow.endsWith(".jpg") && !titleLow.endsWith(".jpeg") && !titleLow.endsWith(".webp")) {
+        continue;
+      }
+      if (!keywords.some((kw) => titleLow.includes(kw))) continue;
+      if (/(map|locator|logo|icon|flag|seal|chart|diagram|djvu|booth|signboard|plaque)/.test(titleLow)) {
+        continue;
+      }
+      const info = page.imageinfo?.[0];
+      if (!info || !info.mime?.startsWith("image/jpeg")) continue;
+      if ((info.width ?? 0) < 480 || (info.height ?? 0) < 300) continue;
+      const valid = resolveMediaUrl(info.thumburl || info.url);
+      if (valid) {
+        WIKI_THUMB_CACHE.set(key, valid);
+        return valid;
+      }
+    }
   } catch {
-    WIKI_THUMB_CACHE.set(key, null);
-    return null;
+    // Ignore network errors
   }
+
+  WIKI_THUMB_CACHE.set(key, null);
+  return null;
 }
 
 /** Return the allow-listed backend proxy URL for hotlink-sensitive media hosts. */

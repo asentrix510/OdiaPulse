@@ -152,9 +152,6 @@ export function Navbar({ onOpenNotifications }: NavbarProps) {
               aria-label="Main navigation links"
             />
           </div>
-          <span className="hidden xl:inline-block font-mono text-[10px] uppercase tracking-[0.14em] text-muted shrink-0">
-            {lang === "od" ? "ଓଡ଼ିଶା ସଂସ୍କରଣ" : "ODISHA EDITION"}
-          </span>
         </div>
       </nav>
     </header>

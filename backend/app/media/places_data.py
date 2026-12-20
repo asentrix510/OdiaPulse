@@ -369,7 +369,7 @@ DISTRICT_PLACES: Dict[str, List[PlaceSpec]] = {
         PlaceSpec("Dhenkanal Palace", "ଢେଙ୍କାନାଳ ରାଜପ୍ରାସାଦ", "Dhenkanal"),
         PlaceSpec("Brahmani River", "ବ୍ରାହ୍ମଣୀ ନଦୀ", "Brahmani River"),
         PlaceSpec("Rengali Canal", "ରେଙ୍ଗାଲି", "Rengali Dam"),
-        PlaceSpec("Dandadhar Dam", "ଦଣ୍ଡାଧର ବନ୍ଧ", "Dandadhar Dam"),
+        PlaceSpec("Dandadhar Dam", "ଦଣ୍ଡାଧର ବନ୍ଧ", "Ramial Dam"),
         PlaceSpec("Ashtashambhu", "ଅଷ୍ଟଶମ୍ଭୁ", "Ashtashambhu Temple"),
         PlaceSpec("Kualo Temple", "କୁଆଳୋ", "Kualo"),
         PlaceSpec("Mahima Dharma Heritage", "ମହିମା ଧର୍ମ", "Mahima Dharma"),
