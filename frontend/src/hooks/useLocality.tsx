@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -31,6 +32,7 @@ interface LocalityContextValue {
   setDistrictSlug: (slug: string) => void;
   detectCurrentLocation: () => Promise<void>;
   isDetecting: boolean;
+  isDistrictSwitching: boolean;
   locationError: string | null;
   locationPromptOpen: boolean;
   locationPromptReason: LocationPromptReason;
@@ -60,10 +62,14 @@ export function LocalityProvider({ children }: { children: ReactNode }) {
   const [districtSlug, setDistrictSlugState] = useState<string>(() => readSavedSlug() || "khordha");
   const [districts, setDistricts] = useState<District[]>(ODISHA_DISTRICTS_FALLBACK);
   const [isDetecting, setIsDetecting] = useState(false);
+  const [isDistrictSwitching, setIsDistrictSwitching] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [locationPromptOpen, setLocationPromptOpen] = useState(false);
   const [locationPromptReason, setLocationPromptReason] =
     useState<LocationPromptReason>("manual_select");
+  const switchTokenRef = useRef(0);
+  const slugRef = useRef(districtSlug);
+  slugRef.current = districtSlug;
 
   useEffect(() => {
     let active = true;
@@ -101,6 +107,7 @@ export function LocalityProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setDistrictSlug = useCallback((slug: string) => {
+    const changed = slug !== slugRef.current;
     setDistrictSlugState(slug);
     setLocationError(null);
     setLocationPromptOpen(false);
@@ -110,6 +117,25 @@ export function LocalityProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore storage write errors
     }
+
+    if (!changed || import.meta.env.MODE === "test") return;
+
+    // Show immediate switch feedback until the new district's primary data settles (capped for safety)
+    const token = ++switchTokenRef.current;
+    setIsDistrictSwitching(true);
+    const minTimer = new Promise<void>((r) => window.setTimeout(r, 420));
+    const maxCap = new Promise<void>((r) => window.setTimeout(r, 4500));
+    const dataReady = Promise.allSettled([
+      api.getDailyBriefing({ district: slug }),
+      api.getWeather(slug),
+      api.getDistrictPlaces(slug),
+    ]).then(() => undefined);
+
+    void Promise.race([Promise.all([minTimer, dataReady]), maxCap]).finally(() => {
+      if (switchTokenRef.current === token) {
+        setIsDistrictSwitching(false);
+      }
+    });
   }, []);
 
   const detectCurrentLocation = useCallback(async () => {
@@ -180,6 +206,7 @@ export function LocalityProvider({ children }: { children: ReactNode }) {
       setDistrictSlug,
       detectCurrentLocation,
       isDetecting,
+      isDistrictSwitching,
       locationError,
       locationPromptOpen,
       locationPromptReason,
@@ -193,6 +220,7 @@ export function LocalityProvider({ children }: { children: ReactNode }) {
       setDistrictSlug,
       detectCurrentLocation,
       isDetecting,
+      isDistrictSwitching,
       locationError,
       locationPromptOpen,
       locationPromptReason,

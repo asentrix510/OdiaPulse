@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { DistrictPromptDialog } from "../common/DistrictPromptDialog.tsx";
+import { DistrictSwitchLoader } from "../common/DistrictSwitchLoader.tsx";
 import { NotificationDrawer } from "../common/NotificationDrawer.tsx";
 import { MobileNav } from "./MobileNav.tsx";
 import { Navbar } from "./Navbar.tsx";
@@ -21,6 +22,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <MobileNav />
       <NotificationDrawer open={notifOpen} onClose={() => setNotifOpen(false)} />
       <DistrictPromptDialog />
+      <DistrictSwitchLoader />
     </div>
   );
 }
