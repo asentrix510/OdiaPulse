@@ -176,6 +176,147 @@ def _build_fallback_weather(
     )
 
 
+def _met_symbol_to_wmo(symbol_code: str) -> int:
+    """Map MET Norway symbol_code string to approximate WMO weather code."""
+    s = (symbol_code or "").lower()
+    if "thunder" in s:
+        return 95
+    if "heavyrain" in s:
+        return 65
+    if "rainshowers" in s:
+        return 80
+    if "rain" in s:
+        return 61
+    if "drizzle" in s:
+        return 51
+    if "fog" in s:
+        return 45
+    if "cloudy" in s:
+        return 3
+    if "partlycloudy" in s or "fair" in s:
+        return 2
+    if "clearsky" in s:
+        return 0
+    return 1
+
+
+async def _fetch_met_norway_weather(
+    district_slug: str,
+    district_en: str,
+    district_od: str,
+    lat: float,
+    lon: float,
+    sunrise_dt: datetime,
+    sunset_dt: datetime,
+) -> Optional[WeatherResponse]:
+    """Secondary free no-key weather source when Render's IP is rate-limited by Open-Meteo."""
+    try:
+        async with acquire_http_client(httpx) as client:
+            resp = await get_with_retry(
+                client,
+                "https://api.met.no/weatherapi/locationforecast/2.0/compact",
+                params={"lat": round(lat, 4), "lon": round(lon, 4)},
+                headers={"User-Agent": "OdiaPulse/1.0 (https://odia-pulse.vercel.app)"},
+                retries=1,
+            )
+            if resp.status_code != 200:
+                return None
+            payload = resp.json()
+            timeseries = payload.get("properties", {}).get("timeseries") or []
+            if not timeseries:
+                return None
+
+            now_ist = datetime.now(IST)
+            first = timeseries[0]
+            inst = first.get("data", {}).get("instant", {}).get("details", {})
+            next1 = first.get("data", {}).get("next_1_hours") or first.get("data", {}).get("next_6_hours") or {}
+            sym = next1.get("summary", {}).get("symbol_code", "partlycloudy_day")
+            cur_code = _met_symbol_to_wmo(sym)
+            cur_temp = float(inst.get("air_temperature", 27.0))
+            cur_hum = int(round(float(inst.get("relative_humidity", 60.0))))
+            cur_wind = round(float(inst.get("wind_speed", 2.8)) * 3.6, 1)  # m/s -> km/h
+            cur_precip = float(next1.get("details", {}).get("precipitation_amount", 0.0) or 0.0)
+            cur_rain_prob = min(100, int(round(cur_precip * 35))) if cur_precip > 0 else 0
+
+            hourly_items: List[HourlyForecastItem] = []
+            daily_buckets: Dict[str, List[Tuple[float, float, float, int]]] = {}
+            for entry in timeseries:
+                ts_raw = entry.get("time")
+                if not ts_raw:
+                    continue
+                try:
+                    dt_ist = datetime.fromisoformat(ts_raw.replace("Z", "+00:00")).astimezone(IST)
+                except ValueError:
+                    continue
+                det = entry.get("data", {}).get("instant", {}).get("details", {})
+                nx = entry.get("data", {}).get("next_1_hours") or entry.get("data", {}).get("next_6_hours") or {}
+                t_c = float(det.get("air_temperature", cur_temp))
+                w_kmh = float(det.get("wind_speed", 0.0)) * 3.6
+                p_mm = float(nx.get("details", {}).get("precipitation_amount", 0.0) or 0.0)
+                wmo = _met_symbol_to_wmo(nx.get("summary", {}).get("symbol_code", ""))
+                if len(hourly_items) < 24 and dt_ist >= now_ist:
+                    hourly_items.append(
+                        HourlyForecastItem(
+                            time=dt_ist.strftime("%Y-%m-%dT%H:%M"),
+                            temperature_c=t_c,
+                            rain_probability=min(100, int(round(p_mm * 35))) if p_mm > 0 else 0,
+                            weather_code=wmo,
+                            condition=_wmo_text(wmo),
+                        )
+                    )
+                date_key = dt_ist.strftime("%Y-%m-%d")
+                daily_buckets.setdefault(date_key, []).append((t_c, w_kmh, p_mm, wmo))
+
+            daily_items: List[DailyForecastItem] = []
+            for d_key in sorted(daily_buckets.keys())[:7]:
+                pts = daily_buckets[d_key]
+                temps = [x[0] for x in pts]
+                winds = [x[1] for x in pts]
+                rain_sum = round(sum(x[2] for x in pts), 1)
+                mid_code = pts[len(pts) // 2][3]
+                daily_items.append(
+                    DailyForecastItem(
+                        date=d_key,
+                        temp_max_c=round(max(temps), 1),
+                        temp_min_c=round(min(temps), 1),
+                        rain_probability=min(100, int(round(rain_sum * 15))) if rain_sum > 0 else 0,
+                        precipitation_mm=rain_sum,
+                        wind_speed_max_kmh=round(max(winds), 1),
+                        weather_code=mid_code,
+                        condition=_wmo_text(mid_code),
+                    )
+                )
+
+            current_model = CurrentWeather(
+                temperature_c=cur_temp,
+                feels_like_c=cur_temp,
+                humidity_percent=cur_hum,
+                wind_speed_kmh=cur_wind,
+                rain_probability=cur_rain_prob,
+                weather_code=cur_code,
+                condition=_wmo_text(cur_code),
+                sunrise=sunrise_dt.strftime("%H:%M"),
+                sunset=sunset_dt.strftime("%H:%M"),
+            )
+            alerts = _derive_odisha_alerts(current_model, daily_items)
+
+            return WeatherResponse(
+                district_slug=district_slug,
+                district_name=BilingualText(en=district_en, od=district_od),
+                updated_at=now_ist,
+                source="met-norway",
+                is_fallback=False,
+                current=current_model,
+                air_quality=None,
+                alerts=alerts,
+                hourly=hourly_items,
+                daily=daily_items,
+            )
+    except Exception as exc:
+        logger.warning("MET Norway fallback failed for %s: %s", district_slug, exc)
+        return None
+
+
 async def get_weather_for_district(district_slug: Optional[str] = None) -> WeatherResponse:
     """Fetch and cache 24h hourly + 7-day + AQI weather for an Odisha district."""
     settings = get_settings()
@@ -228,19 +369,30 @@ async def get_weather_for_district(district_slug: Optional[str] = None) -> Weath
                     raise fc_res
                 fc_res.raise_for_status()
                 fc = fc_res.json()
+                if not isinstance(fc, dict) or fc.get("error"):
+                    reason = fc.get("reason", "Open-Meteo returned error: true") if isinstance(fc, dict) else "Invalid JSON"
+                    raise RuntimeError(f"Open-Meteo forecast error: {reason}")
 
                 aqi_data: Optional[AirQualityInfo] = None
                 if isinstance(aq_res, BaseException):
                     logger.debug("AQI fetch failed for %s: %s", district.slug, aq_res)
                 elif aq_res.status_code == 200:
-                    aq_cur = aq_res.json().get("current", {})
-                    us_aqi = aq_cur.get("us_aqi")
-                    aqi_data = AirQualityInfo(
-                        us_aqi=int(us_aqi) if us_aqi is not None else None,
-                        pm2_5=aq_cur.get("pm2_5"),
-                        pm10=aq_cur.get("pm10"),
-                        category=_aqi_category(int(us_aqi) if us_aqi is not None else None),
-                    )
+                    aq_json = aq_res.json()
+                    if isinstance(aq_json, dict) and not aq_json.get("error"):
+                        aq_cur = aq_json.get("current", {})
+                        us_aqi = aq_cur.get("us_aqi")
+                        aqi_data = AirQualityInfo(
+                            us_aqi=int(us_aqi) if us_aqi is not None else None,
+                            pm2_5=aq_cur.get("pm2_5"),
+                            pm10=aq_cur.get("pm10"),
+                            category=_aqi_category(int(us_aqi) if us_aqi is not None else None),
+                        )
+                    else:
+                        logger.warning(
+                            "Open-Meteo AQI returned error for %s: %s",
+                            district.slug,
+                            aq_json.get("reason") if isinstance(aq_json, dict) else "invalid",
+                        )
 
             cur_raw = fc.get("current", {})
             hourly_raw = fc.get("hourly", {})
@@ -332,9 +484,22 @@ async def get_weather_for_district(district_slug: Optional[str] = None) -> Weath
             await cache.aset_model(cache_key, resp, ttl_seconds=settings.weather_cache_ttl_seconds)
             return resp
         except Exception as exc:
-            logger.warning("Open-Meteo unavailable for %s (%s); serving fallback", district.slug, exc)
+            logger.warning("Open-Meteo unavailable for %s (%s); trying MET Norway fallback", district.slug, exc)
+            met_resp = await _fetch_met_norway_weather(
+                district.slug,
+                district.name_en,
+                district.name_od,
+                district.lat,
+                district.lon,
+                sunrise_dt,
+                sunset_dt,
+            )
+            if met_resp is not None:
+                await cache.aset_model(cache_key, met_resp, ttl_seconds=settings.weather_cache_ttl_seconds)
+                return met_resp
+
             fallback = _build_fallback_weather(
                 district.slug, district.name_en, district.name_od, district.lat, district.lon
             )
-            await cache.aset_model(cache_key, fallback, ttl_seconds=300)
+            await cache.aset_model(cache_key, fallback, ttl_seconds=60)
             return fallback

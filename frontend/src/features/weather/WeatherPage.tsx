@@ -1,27 +1,56 @@
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { AlertTriangle } from "lucide-react";
 import { useCachedApi } from "../../hooks/useCachedApi.ts";
 import { useLanguage } from "../../hooks/useLanguage.tsx";
 import { useLocality } from "../../hooks/useLocality.tsx";
 import { api, apiPaths } from "../../services/api.ts";
+import type { WeatherResponse } from "../../types/api.ts";
 import { getWeatherVisual } from "../../utils/weatherVisual.ts";
 import { Card } from "../../components/ui/Card.tsx";
 import { PageSkeleton } from "../../components/ui/Skeleton.tsx";
+import { fetchDirectOpenMeteoWeather } from "./weatherClientFallback.ts";
 
 export function WeatherPage() {
   const { lang, t, pick } = useLanguage();
-  const { districtSlug } = useLocality();
-  const { data: weather, loading, error } = useCachedApi(
+  const { district, districtSlug } = useLocality();
+  const { data: backendWeather, loading, error } = useCachedApi(
     apiPaths.weather(districtSlug),
     () => api.getWeather(districtSlug),
     t.weather.loadError
   );
+  const [directWeather, setDirectWeather] = useState<WeatherResponse | null>(null);
+
+  // If the backend returned fallback_estimated (e.g. Render IP rate-limited by Open-Meteo),
+  // fetch live forecast + AQI directly from Open-Meteo in the user's browser (CORS: *).
+  useEffect(() => {
+    setDirectWeather(null);
+    const shouldTryDirect = Boolean(
+      (backendWeather && (backendWeather.is_fallback || backendWeather.daily.length === 0)) ||
+        (!loading && error)
+    );
+    if (!shouldTryDirect) return;
+
+    let active = true;
+    void fetchDirectOpenMeteoWeather(
+      district,
+      backendWeather?.current.sunrise,
+      backendWeather?.current.sunset
+    ).then((res) => {
+      if (active && res) setDirectWeather(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [district, backendWeather, loading, error]);
+
+  const weather = directWeather ?? backendWeather;
 
   if (loading && !weather) {
     return <PageSkeleton cards={4} />;
   }
 
-  if (error || !weather) {
+  if (!weather) {
     return (
       <Card accent="terracotta">
         <p className="text-sm text-terracotta">{error ?? t.briefing.unavailable}</p>
