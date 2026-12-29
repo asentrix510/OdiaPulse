@@ -81,11 +81,12 @@ _ROUNDUP_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Skip non-recruitment articles (pure answer key / syllabus / cutoff / result noise)
+# Skip non-recruitment articles (pure answer key / syllabus / cutoff / result / admit card noise)
 _NON_JOB_RE = re.compile(
-    r"\b(answer\s+key|cut\s*off|syllabus\s+pdf|previous\s+year\s+papers?|score\s*card|"
-    r"merit\s+list|result(?:\s+202\d)?\s+(?:out|declared|released|link)|marksheet|"
-    r"admit\s+card\s+out|hall\s+ticket\s+out)\b",
+    r"\b(answer\s+key|cut\s*off|syllabus|previous\s+year\s+papers?|score\s*card|"
+    r"merit\s+list|result(?:\s+202\d)?|marksheet|admit\s+card|hall\s+ticket|"
+    r"call\s+letter|interview\s+schedule|dv\s+schedule|document\s+verification\s+list|"
+    r"provisional\s+list|selection\s+list|waiting\s+list|exam\s+date\s+out|exam\s+postponed)\b",
     re.IGNORECASE,
 )
 
@@ -961,14 +962,118 @@ async def _fetch_csm_tech_jobs(client: httpx.AsyncClient) -> List[Dict[str, Any]
         return []
 
 
+async def _fetch_fja_odisha_page(client: httpx.AsyncClient) -> List[Dict[str, Any]]:
+    """Fetch live active Odisha recruitment notifications directly from FreeJobAlert's Odisha board."""
+    url = "https://www.freejobalert.com/odisha-government-jobs/"
+    try:
+        resp = await get_with_retry(
+            client,
+            url,
+            headers={
+                "User-Agent": (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+                )
+            },
+            retries=1,
+        )
+        if resp.status_code != 200:
+            logger.warning("FJA Odisha board returned HTTP %d", resp.status_code)
+            return []
+
+        raw_links = re.findall(
+            r'href=["\'](https://www\.freejobalert\.com/articles/[^"\']+)["\'][^>]*>(.*?)</a>',
+            resp.text,
+            re.S,
+        )
+        seen_urls: set[str] = set()
+        results: List[Dict[str, Any]] = []
+        now = datetime.now(timezone.utc)
+
+        for link, raw_txt in raw_links:
+            link = link.strip()
+            if link in seen_urls:
+                continue
+            title = _clean_html(raw_txt, max_len=300)
+            if len(title) < 14:
+                continue
+            low = title.lower()
+            if low.startswith(("get details", "apply now", "click here", "check ", "read more", "view ")):
+                continue
+            if _ROUNDUP_RE.search(title) or _NON_JOB_RE.search(title):
+                continue
+            if not _has_any(
+                low,
+                ("vacancy", "vacancies", "posts", "post", "form", "recruitment", "apply", "walkin", "walk-in", "jobs", "hiring", "apprentice", "resident", "faculty", "officer", "engineer", "clerk", "nurse", "teacher", "assistant", "technician"),
+            ):
+                continue
+            seen_urls.add(link)
+
+            vacancies = _extract_vacancies(title)
+            last_dt = _extract_last_date(title)
+            if last_dt is not None and last_dt < date.today():
+                continue
+
+            official_url = _match_official_url(low)
+            sector = _classify_sector(low, "odisha")
+            role = _classify_role(low)
+            qual = _classify_qualification(low)
+            apply_mode = _classify_apply_mode(low)
+            org = _extract_organization(title)
+            district_slug = detect_district_slug(title, "")
+
+            results.append(
+                {
+                    "url": link[:700],
+                    "title_hash": _title_hash(title),
+                    "title": title,
+                    "organization": org,
+                    "summary": (
+                        f"Odisha recruitment notification indexed from FreeJobAlert"
+                        f"{f' ({vacancies} vacancies)' if vacancies else ''}. "
+                        f"Verify eligibility, dates, and official PDF before applying."
+                    ),
+                    "source_name": "FreeJobAlert Odisha",
+                    "official_url": official_url,
+                    "advt_no": None,
+                    "scope": "odisha",
+                    "sector": sector,
+                    "role_category": role,
+                    "qualification": qual,
+                    "district_slug": district_slug,
+                    "vacancies": vacancies,
+                    "age_min": None,
+                    "age_max": None,
+                    "salary_info": None,
+                    "apply_mode": apply_mode,
+                    "status": "open",
+                    "start_date": None,
+                    "last_date": last_dt,
+                    "exam_date": None,
+                    "is_verified": bool(official_url),
+                    "is_featured": False,
+                    "is_curated": False,
+                    "published_at": now,
+                }
+            )
+            if len(results) >= 120:
+                break
+
+        return results
+    except Exception as exc:
+        logger.warning("FJA Odisha board failed: %s", exc)
+        return []
+
+
 async def refresh_job_feeds(db: AsyncSession) -> int:
-    """Fetch Odisha-only recruitment notifications from public RSS feeds + CSM Tech live careers."""
+    """Fetch Odisha-only recruitment notifications from public RSS feeds + FJA Odisha + CSM Tech."""
     if _REFRESH_LOCK.locked():
         return 0
 
     async with _REFRESH_LOCK:
         async with acquire_http_client(httpx) as client:
             batches = await asyncio.gather(
+                _fetch_fja_odisha_page(client),
                 *[_fetch_job_feed(client, f) for f in JOB_FEEDS],
                 _fetch_csm_tech_jobs(client),
                 return_exceptions=True,

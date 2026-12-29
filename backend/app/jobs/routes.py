@@ -51,7 +51,7 @@ async def list_jobs(
     verified_only: bool = Query(default=False),
     sort: str = Query(default="relevance", pattern="^(relevance|latest|deadline|vacancies)$"),
     page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=24, ge=1, le=60),
+    page_size: int = Query(default=50, ge=1, le=120),
     db: AsyncSession = Depends(get_db),
 ) -> JobListResponse:
     """List verified Odisha & All-India public recruitment notifications with rich filters."""

@@ -32,7 +32,7 @@ import {
 } from "./verifiedJobs.ts";
 
 const SAVED_STORAGE_KEY = "odiapulse:saved-jobs:v1";
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 50;
 
 type ScopeTab = "all" | "govt" | "private" | "it_tech" | "saved";
 
