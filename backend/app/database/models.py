@@ -157,3 +157,41 @@ class SchedulerLeaseORM(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
     )
+
+
+class JobListingORM(Base):
+    """Verified Odisha & All-India government, PSU, banking, and public recruitment listing."""
+
+    __tablename__ = "job_listings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    url: Mapped[str] = mapped_column(String(700), unique=True, index=True, nullable=False)
+    title_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(400), nullable=False)
+    organization: Mapped[str] = mapped_column(String(200), index=True, nullable=False)
+    summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    source_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    official_url: Mapped[Optional[str]] = mapped_column(String(700), nullable=True)
+    advt_no: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+
+    scope: Mapped[str] = mapped_column(String(20), index=True, default="all_india", nullable=False)
+    sector: Mapped[str] = mapped_column(String(40), index=True, default="central_govt", nullable=False)
+    role_category: Mapped[str] = mapped_column(String(40), index=True, default="general", nullable=False)
+    qualification: Mapped[str] = mapped_column(String(40), index=True, default="any", nullable=False)
+    district_slug: Mapped[Optional[str]] = mapped_column(String(60), index=True, nullable=True)
+
+    vacancies: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    age_min: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    age_max: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    salary_info: Mapped[Optional[str]] = mapped_column(String(160), nullable=True)
+    apply_mode: Mapped[str] = mapped_column(String(20), index=True, default="online", nullable=False)
+    status: Mapped[str] = mapped_column(String(30), index=True, default="open", nullable=False)
+    start_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    last_date: Mapped[Optional[date]] = mapped_column(Date, index=True, nullable=True)
+    exam_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+
+    is_verified: Mapped[bool] = mapped_column(Boolean, index=True, default=False, nullable=False)
+    is_featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_curated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True, nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)

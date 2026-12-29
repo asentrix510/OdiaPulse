@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     enable_scheduler: bool = True
     scheduler_mode: Literal["inprocess", "disabled"] = "inprocess"
     news_refresh_minutes: int = 30
+    jobs_refresh_minutes: int = 30
     news_retention_days: int = Field(default=14, ge=1)
     notification_check_hour: int = 19
     notification_check_minute: int = 0

@@ -1,4 +1,5 @@
 import {
+  Briefcase,
   Calendar,
   Compass,
   Flame,
@@ -15,6 +16,7 @@ const ROUTE_PATHS = [
   "/calendar",
   "/festivals",
   "/news",
+  "/jobs",
   "/weather",
   "/utilities",
 ] as const;
@@ -60,6 +62,12 @@ export function MobileNav() {
       icon: <Newspaper className="h-[18px] w-[18px]" strokeWidth={1.9} />,
     },
     {
+      value: "/jobs",
+      ariaLabel: t.nav.jobs,
+      tooltip: t.nav.jobs,
+      icon: <Briefcase className="h-[18px] w-[18px]" strokeWidth={1.9} />,
+    },
+    {
       value: "/weather",
       ariaLabel: t.nav.weather,
       tooltip: t.nav.weather,
@@ -93,9 +101,9 @@ export function MobileNav() {
             activeColor="#ffffff"
             textColor="#9ca3af"
             activeTextColor="#0F172A"
-            size="lg"
-            gap={4}
-            radius={22}
+            size="md"
+            gap={3}
+            radius={18}
             swell={0.14}
             barge={3}
             shrink={0.04}

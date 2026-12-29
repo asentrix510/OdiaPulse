@@ -24,6 +24,8 @@ from app.database.session import AsyncSessionLocal, engine, init_db
 from app.festivals.routes import router as festivals_router
 from app.festivals.services import list_festivals, seed_festivals
 from app.http_client import close_http_client, init_http_client
+from app.jobs.routes import router as jobs_router
+from app.jobs.services import refresh_job_feeds, seed_verified_jobs
 from app.location.routes import router as location_router
 from app.logging_config import configure_logging, request_id_ctx
 from app.media.routes import router as media_router
@@ -45,12 +47,13 @@ logger = logging.getLogger("odiapulse.app")
 
 
 async def _initial_news_warm() -> None:
-    """Warm default district weather, festivals, briefing, and news caches sequentially."""
+    """Warm default district weather, festivals, briefing, news, and jobs caches sequentially."""
     try:
         async with AsyncSessionLocal() as db:
             await list_festivals(db)
             await build_daily_briefing(db, district_slug=settings.default_district_slug)
             await refresh_news_feeds(db)
+            await refresh_job_feeds(db)
     except Exception:
         pass
 
@@ -65,6 +68,7 @@ async def lifespan(app: FastAPI):
     async with AsyncSessionLocal() as db:
         await seed_festivals(db)
         await seed_fallback_news_if_empty(db)
+        await seed_verified_jobs(db)
 
     bg_task = None
     if settings.scheduler_active:
@@ -157,6 +161,7 @@ app.include_router(weather_router, prefix=settings.api_prefix)
 app.include_router(news_router, prefix=settings.api_prefix)
 app.include_router(notifications_router, prefix=settings.api_prefix)
 app.include_router(utilities_router, prefix=settings.api_prefix)
+app.include_router(jobs_router, prefix=settings.api_prefix)
 app.include_router(media_router, prefix=settings.api_prefix)
 
 

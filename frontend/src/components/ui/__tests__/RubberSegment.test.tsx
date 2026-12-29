@@ -64,6 +64,7 @@ describe("Navbar with RubberSegment", () => {
       "Odia Calendar",
       "Festivals",
       "Odisha News",
+      "Jobs",
       "Weather",
       "Utility Hub",
     ];

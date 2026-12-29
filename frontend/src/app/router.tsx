@@ -11,6 +11,7 @@ const loadCalendarPage = () => import("../features/calendar/CalendarPage.tsx");
 const loadFestivalsPage = () => import("../features/festivals/FestivalsPage.tsx");
 const loadFestivalDetailPage = () => import("../features/festivals/FestivalDetailPage.tsx");
 const loadNewsPage = () => import("../features/news/NewsPage.tsx");
+const loadJobsPage = () => import("../features/jobs/JobsPage.tsx");
 const loadWeatherPage = () => import("../features/weather/WeatherPage.tsx");
 const loadUtilitiesPage = () => import("../features/utilities/UtilitiesPage.tsx");
 
@@ -27,6 +28,9 @@ const FestivalDetailPage = lazy(() =>
 );
 const NewsPage = lazy(() =>
   loadNewsPage().then((m) => ({ default: m.NewsPage }))
+);
+const JobsPage = lazy(() =>
+  loadJobsPage().then((m) => ({ default: m.JobsPage }))
 );
 const WeatherPage = lazy(() =>
   loadWeatherPage().then((m) => ({ default: m.WeatherPage }))
@@ -77,6 +81,7 @@ export function AppRouter() {
         loadFestivalsPage(),
         loadFestivalDetailPage(),
         loadNewsPage(),
+        loadJobsPage(),
         loadWeatherPage(),
         loadUtilitiesPage(),
         api.getNews({ district: districtSlug, page: 1, page_size: 12 }),
@@ -103,6 +108,7 @@ export function AppRouter() {
         <Route path="/festivals" element={<FestivalsPage />} />
         <Route path="/festivals/:slug" element={<FestivalDetailPage />} />
         <Route path="/news" element={<NewsPage />} />
+        <Route path="/jobs" element={<JobsPage />} />
         <Route path="/weather" element={<WeatherPage />} />
         <Route path="/utilities" element={<UtilitiesPage />} />
         <Route path="/mobile-nav-demo" element={<MobileNavDemoPage />} />

@@ -1,0 +1,281 @@
+import type {
+  BilingualText,
+  JobListingItem,
+  JobListResponse,
+  JobPortalLink,
+} from "../../types/api.ts";
+
+export const SECTOR_LABELS: Record<string, BilingualText> = {
+  odisha_govt: { en: "Odisha Govt", od: "ଓଡ଼ିଶା ସରକାର" },
+  psu: { en: "PSU & Industry", od: "ପିଏସୟୁ ଓ ଶିଳ୍ପ" },
+  healthcare: { en: "Healthcare", od: "ସ୍ୱାସ୍ଥ୍ୟସେବା" },
+  education_research: { en: "Education & Research", od: "ଶିକ୍ଷା ଓ ଗବେଷଣା" },
+  defence_police: { en: "Police & Defence", od: "ପୋଲିସ ଓ ପ୍ରତିରକ୍ଷା" },
+  judiciary: { en: "Judiciary & Legal", od: "ନ୍ୟାୟପାଳିକା" },
+  railway: { en: "Railway (ECoR)", od: "ରେଳବାଇ (ECoR)" },
+  banking_insurance: { en: "Banking & Insurance", od: "ବ୍ୟାଙ୍କିଂ ଓ ବୀମା" },
+  it_software: { en: "IT & Software", od: "ଆଇଟି ଓ ସଫ୍ଟୱେର୍" },
+  central_govt: { en: "Central Govt (Odisha)", od: "କେନ୍ଦ୍ର ସରକାର (ଓଡ଼ିଶା)" },
+};
+
+export const ROLE_LABELS: Record<string, BilingualText> = {
+  administrative: { en: "Admin & Officer", od: "ପ୍ରଶାସନିକ ଓ ଅଫିସର" },
+  engineering: { en: "Engineering & Technical", od: "ଇଞ୍ଜିନିୟରିଂ ଓ ଟେକ୍ନିକାଲ" },
+  medical: { en: "Medical & Nursing", od: "ସ୍ୱାସ୍ଥ୍ୟ ଓ ନର୍ସିଂ" },
+  teaching: { en: "Teaching & Faculty", od: "ଶିକ୍ଷକତା" },
+  police_defence: { en: "Police & Uniformed", od: "ପୋଲିସ ଓ ବାହିନୀ" },
+  clerical: { en: "Clerk & Assistant", od: "କିରାଣୀ ଓ ସହାୟକ" },
+  legal: { en: "Legal & Judiciary", od: "ଆଇନ ଓ ନ୍ୟାୟ" },
+  railway_ops: { en: "Railway Operations", od: "ରେଳ ସେବା" },
+  banking_finance: { en: "Banking & Finance", od: "ବ୍ୟାଙ୍କିଂ ଓ ଅର୍ଥ" },
+  software_it: { en: "Software & IT", od: "ସଫ୍ଟୱେର୍ ଓ ଆଇଟି" },
+  data_ai: { en: "Data, AI & Cloud", od: "ଡାଟା, ଏଆଇ ଓ କ୍ଲାଉଡ୍" },
+  apprentice: { en: "Apprentice & Trainee", od: "ଆପ୍ରେଣ୍ଟିସ୍ ଓ ପ୍ରଶିକ୍ଷାର୍ଥୀ" },
+  product_design: { en: "Product, Ops & Support", od: "ପ୍ରଡକ୍ଟ, ଅପ୍ସ ଓ ସପୋର୍ଟ" },
+  general: { en: "General", od: "ସାଧାରଣ" },
+};
+
+export const QUALIFICATION_LABELS: Record<string, BilingualText> = {
+  "10th": { en: "10th Pass", od: "ଦଶମ ପାସ୍" },
+  "12th": { en: "12th / +2 Pass", od: "+୨ ପାସ୍" },
+  iti_diploma: { en: "ITI / Diploma", od: "ଆଇଟିଆଇ / ଡିପ୍ଲୋମା" },
+  graduate: { en: "Graduate", od: "ସ୍ନାତକ" },
+  postgraduate: { en: "Postgraduate / PhD", od: "ସ୍ନାତକୋତ୍ତର / ପିଏଚଡି" },
+  engineering: { en: "B.E. / B.Tech", od: "ବି.ଇ / ବି.ଟେକ୍" },
+  medical: { en: "Medical / Nursing", od: "ମେଡିକାଲ / ନର୍ସିଂ" },
+  any: { en: "Check Notice", od: "ବିଜ୍ଞପ୍ତି ଦେଖନ୍ତୁ" },
+};
+
+export const VERIFIED_PORTALS: JobPortalLink[] = [
+  { key: "opsc", name: { en: "OPSC — Odisha Public Service Commission", od: "OPSC — ଓଡ଼ିଶା ଲୋକ ସେବା ଆୟୋଗ" }, url: "https://www.opsc.gov.in/", scope: "odisha", sector: "odisha_govt" },
+  { key: "ossc", name: { en: "OSSC — Odisha Staff Selection Commission", od: "OSSC — ଓଡ଼ିଶା କର୍ମଚାରୀ ଚୟନ ଆୟୋଗ" }, url: "https://www.ossc.gov.in/", scope: "odisha", sector: "odisha_govt" },
+  { key: "osssc", name: { en: "OSSSC — Subordinate Staff Selection", od: "OSSSC — ଅଧସ୍ତନ କର୍ମଚାରୀ ଚୟନ" }, url: "https://www.osssc.gov.in/", scope: "odisha", sector: "odisha_govt" },
+  { key: "ousssc", name: { en: "Odisha Police & Uniformed Recruitment", od: "ଓଡ଼ିଶା ପୋଲିସ ଓ ବାହିନୀ ନିଯୁକ୍ତି" }, url: "https://ousssc.odisha.gov.in/", scope: "odisha", sector: "defence_police" },
+  { key: "ohc", name: { en: "Orissa High Court Recruitment", od: "ଓଡ଼ିଶା ଉଚ୍ଚ ନ୍ୟାୟାଳୟ ନିଯୁକ୍ତି" }, url: "https://orissahighcourt.nic.in/", scope: "odisha", sector: "judiciary" },
+  { key: "bse_odisha", name: { en: "BSE Odisha (OTET / Teacher)", od: "BSE ଓଡ଼ିଶା (OTET / ଶିକ୍ଷକ)" }, url: "https://www.bseodisha.ac.in/", scope: "odisha", sector: "education_research" },
+  { key: "nhm_odisha", name: { en: "NHM Odisha Health Recruitment", od: "NHM ଓଡ଼ିଶା ସ୍ୱାସ୍ଥ୍ୟ ନିଯୁକ୍ତି" }, url: "https://nhmodisha.gov.in/", scope: "odisha", sector: "healthcare" },
+  { key: "dmet_odisha", name: { en: "DMET Odisha Medical Colleges", od: "DMET ଓଡ଼ିଶା ମେଡିକାଲ କଲେଜ" }, url: "https://www.dmetodisha.gov.in/", scope: "odisha", sector: "healthcare" },
+  { key: "aiims_bbsr", name: { en: "AIIMS Bhubaneswar", od: "ଏମ୍ସ ଭୁବନେଶ୍ୱର" }, url: "https://aiimsbhubaneswar.nic.in/", scope: "odisha", sector: "healthcare" },
+  { key: "nit_rkl", name: { en: "NIT Rourkela", od: "ଏନଆଇଟି ରାଉରକେଲା" }, url: "https://www.nitrkl.ac.in/", scope: "odisha", sector: "education_research" },
+  { key: "iit_bbs", name: { en: "IIT Bhubaneswar", od: "ଆଇଆଇଟି ଭୁବନେଶ୍ୱର" }, url: "https://www.iitbbs.ac.in/", scope: "odisha", sector: "education_research" },
+  { key: "iiser_bpr", name: { en: "IISER Berhampur", od: "ଆଇଆଇଏସଇଆର ବ୍ରହ୍ମପୁର" }, url: "https://www.iiserbpr.ac.in/", scope: "odisha", sector: "education_research" },
+  { key: "iim_sbp", name: { en: "IIM Sambalpur", od: "ଆଇଆଇଏମ ସମ୍ବଲପୁର" }, url: "https://iimsambalpur.ac.in/", scope: "odisha", sector: "education_research" },
+  { key: "niser", name: { en: "NISER Bhubaneswar", od: "ନାଇଜର ଭୁବନେଶ୍ୱର" }, url: "https://www.niser.ac.in/", scope: "odisha", sector: "education_research" },
+  { key: "vssut", name: { en: "VSSUT Burla", od: "ଭିଏସଏସୟୁଟି ବୁର୍ଲା" }, url: "https://www.vssut.ac.in/", scope: "odisha", sector: "education_research" },
+  { key: "crri", name: { en: "ICAR-CRRI Cuttack", od: "ICAR-CRRI କଟକ" }, url: "https://icar-crri.in/", scope: "odisha", sector: "education_research" },
+  { key: "optcl", name: { en: "OPTCL — Odisha Power Transmission", od: "OPTCL — ଓଡ଼ିଶା ପାୱାର ଟ୍ରାନ୍ସମିସନ" }, url: "https://optcl.co.in/", scope: "odisha", sector: "psu" },
+  { key: "ohpc", name: { en: "OHPC — Hydro Power Corporation", od: "OHPC — ଜଳ ବିଦ୍ୟୁତ ନିଗମ" }, url: "https://www.ohpcltd.com/", scope: "odisha", sector: "psu" },
+  { key: "omc", name: { en: "OMC — Odisha Mining Corporation", od: "OMC — ଓଡ଼ିଶା ଖଣି ନିଗମ" }, url: "https://omcltd.in/", scope: "odisha", sector: "psu" },
+  { key: "nalco", name: { en: "NALCO India Careers", od: "ନାଲକୋ ଇଣ୍ଡିଆ କ୍ୟାରିଅର" }, url: "https://www.nalcoindia.com/", scope: "odisha", sector: "psu" },
+  { key: "mcl", name: { en: "MCL — Mahanadi Coalfields Ltd.", od: "MCL — ମହାନଦୀ କୋଲଫିଲ୍ଡ୍ସ" }, url: "https://www.mahanadicoal.in/", scope: "odisha", sector: "psu" },
+  { key: "sail_rsp", name: { en: "SAIL Rourkela Steel Plant", od: "ସେଲ୍ ରାଉରକେଲା ଷ୍ଟିଲ୍ ପ୍ଲାଣ୍ଟ" }, url: "https://sailcareers.com/", scope: "odisha", sector: "psu" },
+  { key: "ppa", name: { en: "Paradip Port Authority", od: "ପାରାଦୀପ ବନ୍ଦର କର୍ତ୍ତୃପକ୍ଷ" }, url: "https://paradipport.gov.in/", scope: "odisha", sector: "psu" },
+  { key: "rrc_ecor", name: { en: "East Coast Railway / RRC Bhubaneswar", od: "ପୂର୍ବତଟ ରେଳବାଇ / RRC ଭୁବନେଶ୍ୱର" }, url: "https://rrcbbs.org.in/", scope: "odisha", sector: "railway" },
+  { key: "ocac", name: { en: "OCAC — Odisha IT Agency", od: "OCAC — ଓଡ଼ିଶା ଆଇଟି ସଂସ୍ଥା" }, url: "https://www.ocac.in/", scope: "odisha", sector: "it_software" },
+  { key: "csm_tech", name: { en: "CSM Technologies (Bhubaneswar)", od: "CSM ଟେକ୍ନୋଲୋଜିଜ୍ (ଭୁବନେଶ୍ୱର)" }, url: "https://www.csm.tech/careers", scope: "odisha", sector: "it_software" },
+  { key: "mindfire", name: { en: "Mindfire Solutions (Bhubaneswar)", od: "ମାଇଣ୍ଡଫାୟାର ସଲ୍ୟୁସନ୍ସ (ଭୁବନେଶ୍ୱର)" }, url: "https://apply.mindfiresolutions.com/", scope: "odisha", sector: "it_software" },
+  { key: "esspl", name: { en: "ESSPL (Bhubaneswar HQ)", od: "ESSPL (ଭୁବନେଶ୍ୱର ମୁଖ୍ୟାଳୟ)" }, url: "https://www.esspl.com/career/", scope: "odisha", sector: "it_software" },
+  { key: "infosys", name: { en: "Infosys Careers (Bhubaneswar DC)", od: "ଇନଫୋସିସ୍ କ୍ୟାରିଅର (ଭୁବନେଶ୍ୱର)" }, url: "https://www.infosys.com/careers.html", scope: "odisha", sector: "it_software" },
+  { key: "tcs", name: { en: "TCS Careers (Bhubaneswar Center)", od: "ଟିସିଏସ୍ କ୍ୟାରିଅର (ଭୁବନେଶ୍ୱର)" }, url: "https://www.tcs.com/careers", scope: "odisha", sector: "it_software" },
+  { key: "wipro", name: { en: "Wipro Careers (Odisha)", od: "ୱିପ୍ରୋ କ୍ୟାରିଅର (ଓଡ଼ିଶା)" }, url: "https://careers.wipro.com/", scope: "odisha", sector: "it_software" },
+  { key: "ltimindtree", name: { en: "LTIMindtree Careers (Bhubaneswar)", od: "LTIMindtree କ୍ୟାରିଅର (ଭୁବନେଶ୍ୱର)" }, url: "https://www.ltimindtree.com/careers/", scope: "odisha", sector: "it_software" },
+  { key: "techmahindra", name: { en: "Tech Mahindra Careers (Bhubaneswar)", od: "ଟେକ୍ ମହିନ୍ଦ୍ରା କ୍ୟାରିଅର (ଭୁବନେଶ୍ୱର)" }, url: "https://careers.techmahindra.com/", scope: "odisha", sector: "it_software" },
+  { key: "deloitte", name: { en: "Deloitte India Careers", od: "ଡେଲଏଟ୍ ଇଣ୍ଡିଆ କ୍ୟାରିଅର" }, url: "https://www2.deloitte.com/in/en/careers.html", scope: "odisha", sector: "it_software" },
+];
+
+function mkJob(
+  id: number,
+  url: string,
+  title: string,
+  organization: string,
+  summary: string,
+  source_name: string,
+  official_url: string,
+  sector: string,
+  role_category: string,
+  qualification: string,
+  opts: Partial<JobListingItem> = {}
+): JobListingItem {
+  return {
+    id,
+    url,
+    title,
+    organization,
+    summary,
+    source_name,
+    official_url,
+    advt_no: opts.advt_no ?? null,
+    scope: "odisha",
+    sector,
+    sector_label: SECTOR_LABELS[sector] ?? SECTOR_LABELS.odisha_govt,
+    role_category,
+    role_label: ROLE_LABELS[role_category] ?? ROLE_LABELS.general,
+    qualification,
+    qualification_label: QUALIFICATION_LABELS[qualification] ?? QUALIFICATION_LABELS.any,
+    district_slug: opts.district_slug ?? null,
+    vacancies: opts.vacancies ?? null,
+    age_min: opts.age_min ?? null,
+    age_max: opts.age_max ?? null,
+    salary_info: opts.salary_info ?? null,
+    apply_mode: opts.apply_mode ?? "online",
+    status: opts.status ?? "open",
+    start_date: opts.start_date ?? null,
+    last_date: opts.last_date ?? null,
+    exam_date: opts.exam_date ?? null,
+    is_verified: true,
+    is_featured: Boolean(opts.is_featured),
+    published_at: opts.published_at ?? "2026-12-26T10:00:00Z",
+  };
+}
+
+export const VERIFIED_JOBS_SNAPSHOT: JobListingItem[] = [
+  mkJob(-1, "https://www.ossc.gov.in/#cglre-2026", "OSSC CGLRE 2026 — Group B & C (Junior Assistant, Auditor, Inspector & WEO)", "Odisha Staff Selection Commission (OSSC)", "Indicative notice for 1,133 (+11 provisional) Group B & C vacancies including Junior Assistant, Auditor, Inspector of Supplies, WEO, and GPDO.", "OSSC Official Portal", "https://www.ossc.gov.in/", "odisha_govt", "administrative", "graduate", { advt_no: "CGLRE-2026", vacancies: 1133, age_min: 21, age_max: 42, salary_info: "ORSP Level (Group B & C)", is_featured: true, published_at: "2026-12-23T10:00:00Z" }),
+  mkJob(-2, "https://www.ossc.gov.in/#ctsre-2026-4717", "OSSC CTSRE-2026 — Junior Engineer (Civil) & Architectural Assistant", "Odisha Staff Selection Commission (OSSC)", "294 Group-B posts (285 JE Civil, 9 Architectural Assistant). Diploma in Civil Engg / Architectural Assistantship with Odia required. Final submission by 4 Feb 2027.", "OSSC Official Portal", "https://www.ossc.gov.in/", "odisha_govt", "engineering", "iti_diploma", { advt_no: "4717/OSSC", vacancies: 294, age_min: 21, age_max: 42, start_date: "2027-01-02", last_date: "2027-02-01", status: "upcoming", is_featured: true }),
+  mkJob(-3, "https://www.ossc.gov.in/#cglre-specialist-2026", "OSSC CGLRE Specialist-2026 — Statistical, Technical & Field Posts", "Odisha Staff Selection Commission (OSSC)", "77 Group-B specialist vacancies (Pay Level-9): Statistical Investigator (28), Technical Asst (25), Field Asst (17), Legal Metrology (4), Physiotherapist (2).", "OSSC Official Portal", "https://www.ossc.gov.in/", "odisha_govt", "engineering", "graduate", { advt_no: "CGLRE Specialist-2026", vacancies: 77, age_min: 21, age_max: 42, salary_info: "Pay Level-9 (ORSP)" }),
+  mkJob(-4, "https://www.ossc.gov.in/#nursing-tutor-2026-4668", "OSSC Nursing Tutor Recruitment 2026 (Group-B)", "Odisha Staff Selection Commission (OSSC)", "197 Group-B Nursing Tutor vacancies (65 women). Pay Level-9 (₹35,400 basic). Requires M.Sc. Nursing qualification.", "OSSC Official Portal", "https://www.ossc.gov.in/", "healthcare", "medical", "medical", { advt_no: "4668/OSSC", vacancies: 197, age_min: 21, age_max: 42, salary_info: "Pay Level-9 (₹35,400 basic)" }),
+  mkJob(-5, "https://www.ossc.gov.in/#asst-lecturer-4687", "OSSC Assistant Lecturer & Instructor Recruitment 2027 (Group-B)", "Odisha Staff Selection Commission (OSSC)", "18 Group-B posts under Odia Language, Literature & Culture Dept: 9 Assistant Lecturers & 9 Instructors. Registration 5 Jan–4 Feb 2027.", "OSSC Official Portal", "https://www.ossc.gov.in/", "education_research", "teaching", "graduate", { advt_no: "IIE-94/2026-4687/OSSC", district_slug: "khordha", vacancies: 18, age_min: 21, age_max: 42, start_date: "2027-01-05", last_date: "2027-02-04", status: "upcoming" }),
+  mkJob(-6, "https://www.opsc.gov.in/#aso-home-2026-15", "OPSC Assistant Section Officer (ASO) — Home Department", "Odisha Public Service Commission (OPSC)", "340 Group-B ASO vacancies (114 women). Written exam scheduled 17 Jan 2027 (admit cards from 6 Jan 2027).", "OPSC Official Portal", "https://www.opsc.gov.in/", "odisha_govt", "administrative", "graduate", { advt_no: "15 of 2026-27", district_slug: "khordha", vacancies: 340, age_min: 21, age_max: 42, exam_date: "2027-01-17", status: "exam_scheduled", is_featured: true }),
+  mkJob(-7, "https://www.opsc.gov.in/#ocs-2026", "OPSC Odisha Civil Services (OCS) — Revised Group A & B Posts", "Odisha Public Service Commission (OPSC)", "465 revised Group A & B vacancies across OAS, OFS, OPS, and allied state services. Check opsc.gov.in for schedule updates.", "OPSC Official Portal", "https://www.opsc.gov.in/", "odisha_govt", "administrative", "graduate", { advt_no: "OPSC OCS", vacancies: 465, age_min: 21, age_max: 42 }),
+  mkJob(-8, "https://www.opsc.gov.in/#imo-exam-2027", "OPSC Insurance Medical Officer (IMO) — Written Exam Schedule", "Odisha Public Service Commission (OPSC)", "OPSC Insurance Medical Officer written exam scheduled for 21 Feb 2027. Check opsc.gov.in for admission certificate.", "OPSC Official Portal", "https://www.opsc.gov.in/", "healthcare", "medical", "medical", { exam_date: "2027-02-21", status: "exam_scheduled" }),
+  mkJob(-9, "https://www.osssc.gov.in/#ophthalmic-officer-2026", "OSSSC Ophthalmic Officer 2026 (District Cadre Group-C)", "Odisha Subordinate Staff Selection Commission (OSSSC)", "238 Group-C district cadre posts. +2 Science + 2-yr Ophthalmic course required. Final submission extended to 31 Dec 2026.", "OSSSC Official Portal", "https://www.osssc.gov.in/", "healthcare", "medical", "iti_diploma", { advt_no: "OSSSC-OO-2026", vacancies: 238, age_min: 21, age_max: 42, last_date: "2026-12-31", is_featured: true }),
+  mkJob(-10, "https://ousssc.odisha.gov.in/#01-cre-2026", "Odisha Police Combined Uniformed Services — 7,268 Posts (01-CRE-2026)", "OUSSSC / Odisha Police", "Combined recruitment for Constable (Civil), Communication, OISF, Firefighter, Driver, and Traffic Constable. Age limits 18–32 by post.", "OUSSSC Official Portal", "https://ousssc.odisha.gov.in/", "defence_police", "police_defence", "12th", { advt_no: "01-CRE-2026", vacancies: 7268, age_min: 18, age_max: 32, status: "exam_scheduled", is_featured: true }),
+  mkJob(-11, "https://optcl.co.in/#mppr-05-2026-27", "OPTCL Trainee Recruitment 2027 — 229 MT, JMT, JSA & JMOT Posts", "Odisha Power Transmission Corp. Ltd. (OPTCL)", "Short notice (MPP&R-05/2026-27): MT (17), JMT Electrical/Telecom (98), JSA Trainee (14), JMOT (100). Odia mandatory.", "OPTCL Official Portal", "https://optcl.co.in/", "psu", "engineering", "iti_diploma", { advt_no: "MPP&R-05/2026-27", vacancies: 229, age_min: 18, age_max: 32, status: "upcoming", is_featured: true, published_at: "2026-12-29T09:00:00Z" }),
+  mkJob(-12, "https://www.nalcoindia.com/#exec-10260613", "NALCO Executive Recruitment 2027 (DM, Manager, Sr. Manager & DGM)", "National Aluminium Company Ltd. (NALCO)", "51 executive posts across Finance, HR, CS, Mech, Elec, Civil, E&I, Mining, and Chemical. Upper age 35–48 by grade.", "NALCO Careers", "https://www.nalcoindia.com/", "psu", "engineering", "engineering", { advt_no: "10260613", district_slug: "anugul", vacancies: 51, age_max: 48, start_date: "2026-12-30", last_date: "2027-01-19", status: "upcoming", is_featured: true, published_at: "2026-12-28T10:00:00Z" }),
+  mkJob(-13, "https://aiimsbhubaneswar.nic.in/#sr-non-academic-2027", "AIIMS Bhubaneswar Senior Resident (Non-Academic) — 87 Posts", "AIIMS Bhubaneswar", "87 Non-Academic Senior Resident positions. MBBS with MD/MS/DNB/DM/M.Ch required. Online applications close 4 Jan 2027.", "AIIMS Bhubaneswar", "https://aiimsbhubaneswar.nic.in/", "healthcare", "medical", "medical", { district_slug: "khordha", vacancies: 87, age_max: 45, last_date: "2027-01-04", is_featured: true }),
+  mkJob(-14, "https://aiimsbhubaneswar.nic.in/#icmr-pts-ii-jan-2027", "AIIMS Bhubaneswar — Project Technical Support-II (ICMR Walk-In)", "AIIMS Bhubaneswar", "Walk-in interview on 5 Jan 2027 at College of Nursing, AIIMS Bhubaneswar. Emoluments: ₹20,000/month + HRA.", "AIIMS Bhubaneswar", "https://aiimsbhubaneswar.nic.in/", "healthcare", "medical", "graduate", { district_slug: "khordha", vacancies: 1, salary_info: "₹20,000/month + HRA", apply_mode: "walk_in", last_date: "2027-01-05" }),
+  mkJob(-15, "https://rep.iitbbs.ac.in/#recruitment-jan-2027", "IIT Bhubaneswar REP — Heads, Junior Engineer, Executive & MTS", "IIT Bhubaneswar Research & Entrepreneurship Park", "6 posts: Heads (max 45), Junior Engineer (max 38), Executive (max 35), MTS (10th pass, max 30). Closes 4 Jan 2027.", "IIT Bhubaneswar REP", "https://rep.iitbbs.ac.in/", "education_research", "engineering", "graduate", { district_slug: "khordha", vacancies: 6, age_min: 18, age_max: 45, last_date: "2027-01-04" }),
+  mkJob(-16, "https://www.iiserbpr.ac.in/#dofa-2026-01", "IISER Berhampur Faculty Recruitment (Assistant / Associate / Professor)", "IISER Berhampur", "Faculty recruitment (Advt. IISERBPR/DOFA/2026/01) across Biological, Math, and Computer Sciences. Closes 7 Jan 2027.", "IISER Berhampur", "https://www.iiserbpr.ac.in/", "education_research", "teaching", "postgraduate", { advt_no: "IISERBPR/DOFA/2026/01", district_slug: "ganjam", last_date: "2027-01-07" }),
+  mkJob(-17, "https://iimsambalpur.ac.in/#non-teaching-dec-2026", "IIM Sambalpur Non-Teaching — Assistant Admin Officer & Assistants", "Indian Institute of Management (IIM) Sambalpur", "Assistant Administrative Officer (Accounts, HR, MDP, Programs) & Admin Assistants. Closes 11 Jan 2027.", "IIM Sambalpur", "https://iimsambalpur.ac.in/", "education_research", "administrative", "graduate", { advt_no: "ADVT/IIMSBP/2026/Dec/17", district_slug: "sambalpur", last_date: "2027-01-11" }),
+  mkJob(-18, "https://www.niser.ac.in/#dca-2027", "NISER Bhubaneswar — Deputy Controller of Accounts", "NISER Bhubaneswar", "Regular financial/admin officer opening at Jatni, Khordha. Closing in Feb 2027 — check niser.ac.in for exact date.", "NISER Bhubaneswar", "https://www.niser.ac.in/", "education_research", "banking_finance", "postgraduate", { district_slug: "khordha", vacancies: 1 }),
+  mkJob(-19, "https://www.nitrkl.ac.in/#adhoc-faculty-spring-2027", "NIT Rourkela Ad-hoc Faculty Recruitment (Spring 2027 Semester)", "NIT Rourkela", "Ad-hoc faculty openings in School of Management & Mathematics. Application/walk-in windows run 3–5 Jan 2027.", "NIT Rourkela Official", "https://www.nitrkl.ac.in/", "education_research", "teaching", "postgraduate", { district_slug: "sundargarh", apply_mode: "walk_in", last_date: "2027-01-05" }),
+  mkJob(-20, "https://www.vssut.ac.in/#vssut-assist-ceo-2027", "VSSUT Burla — Chief Executive Officer (VSSUT-ASSIST Incubator)", "VSSUT Burla", "Contractual CEO position under VSSUT-ASSIST Technology Business Incubator. Offline application closes 7 Jan 2027.", "VSSUT Burla", "https://www.vssut.ac.in/", "education_research", "administrative", "postgraduate", { district_slug: "sambalpur", vacancies: 1, apply_mode: "offline", last_date: "2027-01-07" }),
+  mkJob(-21, "https://icar-crri.in/#yp-ii-jan-2027", "ICAR-CRRI Cuttack — Young Professional-I/II & Project Posts", "ICAR-Central Rice Research Institute (CRRI), Cuttack", "Walk-in interviews and project roles (YP-I/II, AFO) in Cuttack. Schedule runs through 7 Jan 2027.", "ICAR-CRRI Cuttack", "https://icar-crri.in/", "education_research", "administrative", "graduate", { district_slug: "cuttack", apply_mode: "walk_in", last_date: "2027-01-07" }),
+  mkJob(-22, "https://kendrapada.odisha.gov.in/#nhm-jan-2027", "NHM Kendrapada — Medical Officers, Optometrists, Dental Tech & Yoga", "CDM&PHO / NHM Kendrapada", "District health recruitment: Medical Officers, Paediatricians, Optometrists, Dental Technicians & Yoga Instructors. By 12 Jan 2027.", "Kendrapada District Portal", "https://kendrapada.odisha.gov.in/", "healthcare", "medical", "medical", { district_slug: "kendrapara", apply_mode: "walk_in", last_date: "2027-01-12" }),
+  mkJob(-23, "https://kalahandi.odisha.gov.in/#samagra-shiksha-srp-120", "Samagra Shiksha Kalahandi — 120 Resource Person (SRP) Posts", "Samagra Shiksha, Kalahandi", "120 Secondary Stage Resource Person posts for serving Govt. TGTs of Kalahandi district. Offline closes 15 Jan 2027.", "Kalahandi District Portal", "https://kalahandi.odisha.gov.in/", "education_research", "teaching", "graduate", { district_slug: "kalahandi", vacancies: 120, apply_mode: "offline", last_date: "2027-01-15" }),
+  mkJob(-24, "https://boudh.odisha.gov.in/#jogana-sahayaka-jan-2027", "Panchayat Samiti Boudh — Jogana Sahayaka (Supply Assistant)", "Panchayat Samiti, Boudh", "Offline district recruitment for Jogana Sahayaka (Supply Assistant) in Boudh. Closes 20 Jan 2027.", "Boudh District Portal", "https://boudh.odisha.gov.in/", "odisha_govt", "clerical", "10th", { district_slug: "baudh", apply_mode: "offline", last_date: "2027-01-20" }),
+  mkJob(-25, "https://khurda.dcourts.gov.in/#ftsc-advt-07", "District Court Khurda (Bhubaneswar) — Steno, Typist & Junior Clerk", "District Court, Khurda (FTSC)", "5 contractual re-engagement posts for retired ministerial staff (max age 70). Offline apply by 20 Jan 2027.", "District Court Khurda", "https://khurda.dcourts.gov.in/", "judiciary", "clerical", "any", { advt_no: "Advt. 07 (FTSC)", district_slug: "khordha", vacancies: 5, age_max: 70, apply_mode: "offline", last_date: "2027-01-20" }),
+  mkJob(-26, "https://orissahighcourt.nic.in/#law-reporter-2027", "Orissa High Court, Cuttack — Law Reporter Recruitment 2027", "Orissa High Court, Cuttack", "Offline recruitment for Law Reporter position at High Court of Orissa, Cuttack. Submit by 10 Jan 2027.", "Orissa High Court", "https://orissahighcourt.nic.in/", "judiciary", "legal", "graduate", { district_slug: "cuttack", vacancies: 1, apply_mode: "offline", last_date: "2027-01-10" }),
+  mkJob(-27, "https://ipr.odisha.gov.in/#cic-sic-2027", "Govt. of Odisha I&PR — Chief Information Commissioner & SIC", "Information & Public Relations Dept., Odisha", "Statutory recruitment for State Chief Information Commissioner & SIC. Closing 2 Jan 2027.", "Odisha I&PR Portal", "https://ipr.odisha.gov.in/", "odisha_govt", "administrative", "postgraduate", { district_slug: "khordha", vacancies: 2, apply_mode: "offline", last_date: "2027-01-02" }),
+  mkJob(-28, "https://ganjam.odisha.gov.in/#aps-gopalpur-2027", "Army Public School Gopalpur (Ganjam) — PGT, TGT, PRT & Staff", "Army Public School, Gopalpur", "Teaching and non-teaching openings (PGT, TGT, PRT, Lab Asst, Accountant). Last date 23 Jan 2027.", "APS Gopalpur / Ganjam", "https://www.awesindia.com/", "defence_police", "teaching", "graduate", { district_slug: "ganjam", apply_mode: "offline", last_date: "2027-01-23" }),
+  mkJob(-29, "https://www.bseodisha.ac.in/#otet-2027", "BSE Odisha — OTET 2027 (Odisha Teacher Eligibility Test)", "Board of Secondary Education (BSE), Odisha", "Odisha Teacher Eligibility Test scheduled for 31 Jan 2027. Check bseodisha.ac.in for admit cards & instructions.", "BSE Odisha Official", "https://www.bseodisha.ac.in/", "education_research", "teaching", "graduate", { advt_no: "OTET-2027", district_slug: "cuttack", exam_date: "2027-01-31", status: "exam_scheduled" }),
+  mkJob(-30, "https://rrcbbs.org.in/#rrb-ntpc-2027-odisha", "RRB NTPC UG CBT-1 (CEN 07/2026) — East Coast Railway / Odisha", "RRB / RRC Bhubaneswar", "CBT-1 exam schedule for Odisha & ECoR zone candidates: 2, 4–9, and 11 Jan 2027.", "RRB / RRC Bhubaneswar", "https://rrcbbs.org.in/", "railway", "railway_ops", "12th", { advt_no: "CEN 07/2026", district_slug: "khordha", exam_date: "2027-01-02", status: "exam_scheduled" }),
+];
+
+export interface SnapshotFilterOptions {
+  q?: string;
+  scope?: string;
+  sector?: string;
+  role?: string;
+  qualification?: string;
+  age?: number;
+  age_relaxation?: number;
+  apply_mode?: string;
+  district?: string;
+  closing_soon?: boolean;
+  verified_only?: boolean;
+  sort?: string;
+}
+
+export function filterSnapshotJobs(
+  items: JobListingItem[],
+  opts: SnapshotFilterOptions
+): JobListResponse {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const soon = new Date(today);
+  soon.setDate(soon.getDate() + 14);
+
+  const parseIsoDate = (val: string | null) => {
+    if (!val) return null;
+    const d = new Date(`${val}T00:00:00`);
+    return Number.isNaN(d.getTime()) ? null : d;
+  };
+
+  const active = items.filter((job) => {
+    if (job.scope !== "odisha") return false;
+    const ld = parseIsoDate(job.last_date);
+    return !ld || ld >= today;
+  });
+
+  const sector_counts: Record<string, number> = {};
+  const role_counts: Record<string, number> = {};
+  const qualification_counts: Record<string, number> = {};
+  let verified_count = 0;
+  let total_vacancies = 0;
+  let closing_soon_count = 0;
+
+  for (const j of active) {
+    sector_counts[j.sector] = (sector_counts[j.sector] ?? 0) + 1;
+    role_counts[j.role_category] = (role_counts[j.role_category] ?? 0) + 1;
+    qualification_counts[j.qualification] = (qualification_counts[j.qualification] ?? 0) + 1;
+    if (j.is_verified) verified_count += 1;
+    if (j.vacancies) total_vacancies += j.vacancies;
+    const ld = parseIsoDate(j.last_date);
+    if (ld && ld >= today && ld <= soon) closing_soon_count += 1;
+  }
+
+  const qLow = (opts.q ?? "").trim().toLowerCase();
+  const relax = Math.max(0, Math.min(opts.age_relaxation ?? 0, 15));
+
+  const filtered = active.filter((j) => {
+    if (opts.sector && j.sector !== opts.sector) return false;
+    if (opts.role && j.role_category !== opts.role) return false;
+    if (opts.qualification && j.qualification !== opts.qualification) return false;
+    if (opts.apply_mode && j.apply_mode !== opts.apply_mode) return false;
+    if (opts.district && j.district_slug && j.district_slug !== opts.district) return false;
+    if (opts.closing_soon) {
+      const ld = parseIsoDate(j.last_date);
+      if (!ld || ld > soon) return false;
+    }
+    if (opts.verified_only && !j.is_verified) return false;
+    if (opts.age !== undefined && !Number.isNaN(opts.age)) {
+      if (j.age_min !== null && j.age_min > opts.age) return false;
+      if (j.age_max !== null && j.age_max + relax < opts.age) return false;
+    }
+    if (qLow) {
+      const hay = `${j.title} ${j.organization} ${j.summary} ${j.advt_no ?? ""}`.toLowerCase();
+      if (!hay.includes(qLow)) return false;
+    }
+    return true;
+  });
+
+  const sorted = [...filtered].sort((a, b) => {
+    if (opts.sort === "deadline") {
+      if (!a.last_date && b.last_date) return 1;
+      if (a.last_date && !b.last_date) return -1;
+      if (a.last_date && b.last_date && a.last_date !== b.last_date) {
+        return a.last_date.localeCompare(b.last_date);
+      }
+      return b.published_at.localeCompare(a.published_at);
+    }
+    if (opts.sort === "vacancies") {
+      const diff = (b.vacancies ?? -1) - (a.vacancies ?? -1);
+      if (diff !== 0) return diff;
+      return b.published_at.localeCompare(a.published_at);
+    }
+    if (opts.sort === "latest") {
+      return b.published_at.localeCompare(a.published_at);
+    }
+    if (a.is_featured !== b.is_featured) return a.is_featured ? -1 : 1;
+    if (a.is_verified !== b.is_verified) return a.is_verified ? -1 : 1;
+    return b.published_at.localeCompare(a.published_at);
+  });
+
+  return {
+    total: sorted.length,
+    page: 1,
+    page_size: sorted.length || 24,
+    stats: {
+      total_active: active.length,
+      odisha_count: active.length,
+      verified_count,
+      total_vacancies,
+      closing_soon_count,
+    },
+    sector_counts,
+    role_counts,
+    qualification_counts,
+    jobs: sorted,
+    portals: VERIFIED_PORTALS,
+  };
+}

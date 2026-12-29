@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.database.models import SchedulerLeaseORM
 from app.database.session import AsyncSessionLocal
+from app.jobs.services import refresh_job_feeds
 from app.news.services import refresh_news_feeds
 from app.notifications.services import dispatch_due_push_notifications
 
@@ -72,6 +73,18 @@ async def _job_refresh_news() -> None:
         logger.warning("Scheduled news refresh failed: %s", exc)
 
 
+async def _job_refresh_jobs() -> None:
+    try:
+        async with AsyncSessionLocal() as db:
+            if not await try_acquire_lease(db, "refresh_job_feeds", ttl_seconds=600):
+                logger.debug("Skipping refresh_job_feeds; lease held by another worker")
+                return
+            inserted = await refresh_job_feeds(db)
+            logger.info("Scheduled jobs refresh completed: %d new listings", inserted)
+    except Exception as exc:
+        logger.warning("Scheduled jobs refresh failed: %s", exc)
+
+
 async def _job_dispatch_notifications() -> None:
     try:
         async with AsyncSessionLocal() as db:
@@ -96,6 +109,12 @@ def start_scheduler(*, force: bool = False) -> None:
         _job_refresh_news,
         trigger=IntervalTrigger(minutes=settings.news_refresh_minutes),
         id="refresh_news_feeds",
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        _job_refresh_jobs,
+        trigger=IntervalTrigger(minutes=settings.jobs_refresh_minutes),
+        id="refresh_job_feeds",
         replace_existing=True,
     )
     scheduler.add_job(

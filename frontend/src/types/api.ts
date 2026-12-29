@@ -419,3 +419,62 @@ export interface MediaAssetResponse {
 export interface FestivalMediaResponse {
   items: MediaAssetResponse[];
 }
+
+export interface JobPortalLink {
+  key: string;
+  name: BilingualText;
+  url: string;
+  scope: string;
+  sector: string;
+}
+
+export interface JobListingItem {
+  id: number;
+  title: string;
+  organization: string;
+  summary: string;
+  url: string;
+  source_name: string;
+  official_url: string | null;
+  advt_no: string | null;
+  scope: "odisha" | "all_india" | string;
+  sector: string;
+  sector_label: BilingualText;
+  role_category: string;
+  role_label: BilingualText;
+  qualification: string;
+  qualification_label: BilingualText;
+  district_slug: string | null;
+  vacancies: number | null;
+  age_min: number | null;
+  age_max: number | null;
+  salary_info: string | null;
+  apply_mode: "online" | "offline" | "walk_in" | string;
+  status: "open" | "upcoming" | "exam_scheduled" | string;
+  start_date: string | null;
+  last_date: string | null;
+  exam_date: string | null;
+  is_verified: boolean;
+  is_featured: boolean;
+  published_at: string;
+}
+
+export interface JobStatsResponse {
+  total_active: number;
+  odisha_count: number;
+  verified_count: number;
+  total_vacancies: number;
+  closing_soon_count: number;
+}
+
+export interface JobListResponse {
+  total: number;
+  page: number;
+  page_size: number;
+  stats: JobStatsResponse;
+  sector_counts: Record<string, number>;
+  role_counts: Record<string, number>;
+  qualification_counts: Record<string, number>;
+  jobs: JobListingItem[];
+  portals: JobPortalLink[];
+}

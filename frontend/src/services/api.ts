@@ -7,6 +7,7 @@ import type {
   FestivalDetailResponse,
   FestivalListResponse,
   FestivalMediaResponse,
+  JobListResponse,
   LocationResolveResponse,
   MonthlyCalendarResponse,
   NewsListResponse,
@@ -434,6 +435,22 @@ export const apiPaths = {
   news: (params?: { category?: string; district?: string; q?: string; page?: number; page_size?: number }) =>
     `/news${toQuery(params ?? {})}`,
   utilitiesOverview: (district?: string) => `/utilities/overview${toQuery({ district })}`,
+  jobs: (params?: {
+    q?: string;
+    scope?: string;
+    sector?: string;
+    role?: string;
+    qualification?: string;
+    age?: number;
+    age_relaxation?: number;
+    apply_mode?: string;
+    district?: string;
+    closing_soon?: boolean;
+    verified_only?: boolean;
+    sort?: string;
+    page?: number;
+    page_size?: number;
+  }) => `/jobs${toQuery(params ?? {})}`,
   districtPlaces: (district?: string) => `/media/places${toQuery({ district })}`,
   festivalMedia: () => "/media/festivals",
 };
@@ -518,6 +535,35 @@ export const api = {
     requestJson<UtilityHubOverviewResponse>(apiPaths.utilitiesOverview(district), {
       cacheTtlMs: 10 * 60_000,
     }),
+
+  getJobs: (params?: {
+    q?: string;
+    scope?: string;
+    sector?: string;
+    role?: string;
+    qualification?: string;
+    age?: number;
+    age_relaxation?: number;
+    apply_mode?: string;
+    district?: string;
+    closing_soon?: boolean;
+    verified_only?: boolean;
+    sort?: string;
+    page?: number;
+    page_size?: number;
+  }) =>
+    requestJson<JobListResponse>(apiPaths.jobs(params), {
+      cacheTtlMs: 3 * 60_000,
+    }),
+
+  refreshJobs: async () => {
+    const res = await requestJson<{ status: string; curated_added: number; new_feed_jobs: number }>(
+      "/jobs/refresh",
+      { method: "POST" }
+    );
+    invalidateApiCache("/jobs");
+    return res;
+  },
 
   getDistrictPlaces: (district?: string) =>
     requestJson<DistrictPlacesResponse>(apiPaths.districtPlaces(district), {

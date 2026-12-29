@@ -1,6 +1,7 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
+  Briefcase,
   Calendar,
   Compass,
   Flame,
@@ -24,6 +25,7 @@ const ROUTE_PATHS = [
   "/calendar",
   "/festivals",
   "/news",
+  "/jobs",
   "/weather",
   "/utilities",
 ] as const;
@@ -63,6 +65,11 @@ export function Navbar({ onOpenNotifications }: NavbarProps) {
       value: "/news",
       label: t.nav.news,
       icon: <Newspaper className="h-4 w-4 shrink-0" />,
+    },
+    {
+      value: "/jobs",
+      label: t.nav.jobs,
+      icon: <Briefcase className="h-4 w-4 shrink-0" />,
     },
     {
       value: "/weather",
