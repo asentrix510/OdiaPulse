@@ -438,6 +438,7 @@ export interface JobListingItem {
   official_url: string | null;
   advt_no: string | null;
   scope: "odisha" | "all_india" | string;
+  employment_type?: "govt" | "private" | string;
   sector: string;
   sector_label: BilingualText;
   role_category: string;
@@ -462,6 +463,8 @@ export interface JobListingItem {
 export interface JobStatsResponse {
   total_active: number;
   odisha_count: number;
+  govt_count?: number;
+  private_count?: number;
   verified_count: number;
   total_vacancies: number;
   closing_soon_count: number;

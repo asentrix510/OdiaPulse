@@ -66,6 +66,11 @@ JOB_FEEDS: List[JobFeedSource] = [
         url="https://news.google.com/rss/search?q=Bhubaneswar+IT+software+hiring+jobs+2026+OR+2027&hl=en-IN&gl=IN&ceid=IN:en",
         limit=50,
     ),
+    JobFeedSource(
+        name="Google News Odisha Private Jobs",
+        url="https://news.google.com/rss/search?q=Odisha+hiring+Tata+Steel+OR+Vedanta+OR+Jindal+OR+hospital+OR+bank+jobs+2026+OR+2027&hl=en-IN&gl=IN&ceid=IN:en",
+        limit=50,
+    ),
 ]
 
 # Filter out generic SEO roundup/listicle posts that aren't specific job notifications
@@ -426,6 +431,37 @@ def _portal_models() -> List[JobPortalLink]:
     ]
 
 
+_PRIVATE_EMPLOYER_TERMS = (
+    "csm technologies", "csm tech", "tatwa", "mindfire", "esspl", "infosys", "tcs", "wipro",
+    "ltimindtree", "tech mahindra", "deloitte", "accenture", "cognizant", "ibm", "pwc",
+    "tata steel", "vedanta", "jindal steel", "jspl", "am/ns", "arcelormittal", "hindalco",
+    "apollo hospitals", "kims", "sum ultimate", "soa hospitals", "utkal hospital", "manipal",
+    "hdfc bank", "icici bank", "axis bank", "kotak", "bandhan bank", "bajaj finserv",
+    "mayfair", "ihcl", "taj ", "private", "aashdit", "cozentus", "muvi",
+)
+_GOVT_EMPLOYER_TERMS = (
+    "ossc", "opsc", "osssc", "ousssc", "odisha police", "optcl", "ohpc", "omc", "nalco",
+    "mcl", "mahanadi coalfields", "sail", "paradip port", "ocac", "aiims", "iit", "nit",
+    "iiser", "iim", "niser", "vssut", "icar", "nhm", "dmet", "bse odisha", "otet",
+    "district court", "high court", "panchayat", "samagra shiksha", "i&pr", "rrb", "rrc",
+    "east coast railway", "govt", "government", "army public school", "esic", "upsc", "ssc",
+)
+
+
+def infer_employment_type(sector: str, organization: str, title: str) -> str:
+    """Classify any job row cleanly as 'govt' or 'private' without requiring DB schema migration."""
+    hay = f"{organization} {title}".lower()
+    if sector in ("odisha_govt", "central_govt", "psu", "defence_police", "judiciary", "railway"):
+        return "govt"
+    if sector == "private_sector":
+        return "private"
+    if _has_any(hay, _GOVT_EMPLOYER_TERMS):
+        return "govt"
+    if sector == "it_software" or _has_any(hay, _PRIVATE_EMPLOYER_TERMS):
+        return "private"
+    return "govt"
+
+
 def _orm_to_response(row: JobListingORM) -> JobListingResponse:
     return JobListingResponse(
         id=row.id,
@@ -437,6 +473,7 @@ def _orm_to_response(row: JobListingORM) -> JobListingResponse:
         official_url=row.official_url,
         advt_no=row.advt_no,
         scope=row.scope,
+        employment_type=infer_employment_type(row.sector, row.organization, row.title),
         sector=row.sector,
         sector_label=_to_bilingual(SECTOR_LABELS, row.sector),
         role_category=row.role_category,
@@ -1009,6 +1046,7 @@ async def query_jobs(
     *,
     q: Optional[str] = None,
     scope: Optional[str] = None,
+    employment_type: Optional[str] = None,
     sector: Optional[str] = None,
     role: Optional[str] = None,
     qualification: Optional[str] = None,
@@ -1022,7 +1060,7 @@ async def query_jobs(
     page: int = 1,
     page_size: int = 24,
 ) -> JobListResponse:
-    """Query active job listings with comprehensive filtering and live facet counts."""
+    """Query active Odisha job listings with Govt/Private, role, age, and facet filtering."""
     today = date.today()
     soon_cutoff = today + timedelta(days=14)
     active_filter = and_(
@@ -1030,137 +1068,97 @@ async def query_jobs(
         or_(JobListingORM.last_date.is_(None), JobListingORM.last_date >= today),
     )
 
-    # Global stats & facets across all currently active listings
-    stats_row = (
-        await db.execute(
-            select(
-                func.count(JobListingORM.id),
-                func.sum(case((JobListingORM.scope == "odisha", 1), else_=0)),
-                func.sum(case((JobListingORM.is_verified.is_(True), 1), else_=0)),
-                func.coalesce(func.sum(JobListingORM.vacancies), 0),
-                func.sum(
-                    case(
-                        (
-                            and_(
-                                JobListingORM.last_date.is_not(None),
-                                JobListingORM.last_date >= today,
-                                JobListingORM.last_date <= soon_cutoff,
-                            ),
-                            1,
-                        ),
-                        else_=0,
-                    )
-                ),
-            ).where(active_filter)
-        )
-    ).one()
+    all_active_rows = (
+        await db.execute(select(JobListingORM).where(active_filter))
+    ).scalars().all()
+
+    sector_counts: Dict[str, int] = {}
+    role_counts: Dict[str, int] = {}
+    qual_counts: Dict[str, int] = {}
+    govt_count = 0
+    private_count = 0
+    verified_count = 0
+    total_vacancies = 0
+    closing_soon_count = 0
+    for r in all_active_rows:
+        et = infer_employment_type(r.sector, r.organization, r.title)
+        if et == "private":
+            private_count += 1
+        else:
+            govt_count += 1
+        if r.is_verified:
+            verified_count += 1
+        if r.vacancies:
+            total_vacancies += r.vacancies
+        if r.last_date is not None and today <= r.last_date <= soon_cutoff:
+            closing_soon_count += 1
+        sector_counts[r.sector] = sector_counts.get(r.sector, 0) + 1
+        role_counts[r.role_category] = role_counts.get(r.role_category, 0) + 1
+        qual_counts[r.qualification] = qual_counts.get(r.qualification, 0) + 1
 
     stats = JobStatsResponse(
-        total_active=int(stats_row[0] or 0),
-        odisha_count=int(stats_row[1] or 0),
-        verified_count=int(stats_row[2] or 0),
-        total_vacancies=int(stats_row[3] or 0),
-        closing_soon_count=int(stats_row[4] or 0),
+        total_active=len(all_active_rows),
+        odisha_count=len(all_active_rows),
+        govt_count=govt_count,
+        private_count=private_count,
+        verified_count=verified_count,
+        total_vacancies=total_vacancies,
+        closing_soon_count=closing_soon_count,
     )
 
-    sector_rows = (
-        await db.execute(
-            select(JobListingORM.sector, func.count(JobListingORM.id))
-            .where(active_filter)
-            .group_by(JobListingORM.sector)
-        )
-    ).all()
-    role_rows = (
-        await db.execute(
-            select(JobListingORM.role_category, func.count(JobListingORM.id))
-            .where(active_filter)
-            .group_by(JobListingORM.role_category)
-        )
-    ).all()
-    qual_rows = (
-        await db.execute(
-            select(JobListingORM.qualification, func.count(JobListingORM.id))
-            .where(active_filter)
-            .group_by(JobListingORM.qualification)
-        )
-    ).all()
-
-    filters = [active_filter]
-    if scope in ("odisha", "all_india"):
-        filters.append(JobListingORM.scope == scope)
-    if sector:
-        filters.append(JobListingORM.sector == sector)
-    if role:
-        filters.append(JobListingORM.role_category == role)
-    if qualification:
-        filters.append(JobListingORM.qualification == qualification)
-    if apply_mode in ("online", "offline", "walk_in"):
-        filters.append(JobListingORM.apply_mode == apply_mode)
-    if district:
-        filters.append(or_(JobListingORM.district_slug == district, JobListingORM.district_slug.is_(None)))
-        filters.append(JobListingORM.scope == "odisha")
-    if closing_soon:
-        filters.append(JobListingORM.last_date.is_not(None))
-        filters.append(JobListingORM.last_date <= soon_cutoff)
-    if verified_only:
-        filters.append(JobListingORM.is_verified.is_(True))
-    if age is not None:
-        relax = max(0, min(age_relaxation, 15))
-        filters.append(or_(JobListingORM.age_min.is_(None), JobListingORM.age_min <= age))
-        filters.append(or_(JobListingORM.age_max.is_(None), JobListingORM.age_max + relax >= age))
-    if q:
-        pattern = f"%{q.strip()}%"
-        filters.append(
-            or_(
-                JobListingORM.title.ilike(pattern),
-                JobListingORM.organization.ilike(pattern),
-                JobListingORM.summary.ilike(pattern),
-                JobListingORM.advt_no.ilike(pattern),
-            )
-        )
-
-    total = int(
-        (await db.execute(select(func.count(JobListingORM.id)).where(*filters))).scalar_one() or 0
-    )
+    q_low = (q or "").strip().lower()
+    relax = max(0, min(age_relaxation, 15))
+    filtered: List[JobListingORM] = []
+    for r in all_active_rows:
+        if employment_type in ("govt", "private"):
+            if infer_employment_type(r.sector, r.organization, r.title) != employment_type:
+                continue
+        if sector and r.sector != sector:
+            continue
+        if role and r.role_category != role:
+            continue
+        if qualification and r.qualification != qualification:
+            continue
+        if apply_mode in ("online", "offline", "walk_in") and r.apply_mode != apply_mode:
+            continue
+        if district and r.district_slug is not None and r.district_slug != district:
+            continue
+        if closing_soon and (r.last_date is None or r.last_date > soon_cutoff):
+            continue
+        if verified_only and not r.is_verified:
+            continue
+        if age is not None:
+            if r.age_min is not None and r.age_min > age:
+                continue
+            if r.age_max is not None and r.age_max + relax < age:
+                continue
+        if q_low:
+            hay = f"{r.title} {r.organization} {r.summary} {r.advt_no or ''}".lower()
+            if q_low not in hay:
+                continue
+        filtered.append(r)
 
     if sort == "deadline":
-        order_clauses = [
-            case((JobListingORM.last_date.is_(None), 1), else_=0),
-            JobListingORM.last_date.asc(),
-            desc(JobListingORM.published_at),
-        ]
+        filtered.sort(key=lambda r: (r.last_date is None, r.last_date or date.max, -r.published_at.timestamp()))
     elif sort == "vacancies":
-        order_clauses = [
-            case((JobListingORM.vacancies.is_(None), 1), else_=0),
-            desc(JobListingORM.vacancies),
-            desc(JobListingORM.published_at),
-        ]
+        filtered.sort(key=lambda r: (r.vacancies is None, -(r.vacancies or 0), -r.published_at.timestamp()))
     elif sort == "latest":
-        order_clauses = [desc(JobListingORM.published_at), desc(JobListingORM.is_featured)]
+        filtered.sort(key=lambda r: (-r.published_at.timestamp(), not r.is_featured))
     else:
-        # Default "relevance": curated verified Odisha posts first, then verified All-India, then latest
-        order_clauses = [
-            desc(JobListingORM.is_featured),
-            case((JobListingORM.scope == "odisha", 0), else_=1),
-            desc(JobListingORM.is_verified),
-            desc(JobListingORM.published_at),
-        ]
+        filtered.sort(key=lambda r: (not r.is_featured, not r.is_verified, -r.published_at.timestamp()))
 
+    total = len(filtered)
     offset = (max(page, 1) - 1) * page_size
-    rows = (
-        await db.execute(
-            select(JobListingORM).where(*filters).order_by(*order_clauses).offset(offset).limit(page_size)
-        )
-    ).scalars().all()
+    page_rows = filtered[offset : offset + page_size]
 
     return JobListResponse(
         total=total,
         page=page,
         page_size=page_size,
         stats=stats,
-        sector_counts={k: int(v) for k, v in sector_rows},
-        role_counts={k: int(v) for k, v in role_rows},
-        qualification_counts={k: int(v) for k, v in qual_rows},
-        jobs=[_orm_to_response(r) for r in rows],
+        sector_counts=sector_counts,
+        role_counts=role_counts,
+        qualification_counts=qual_counts,
+        jobs=[_orm_to_response(r) for r in page_rows],
         portals=_portal_models(),
     )

@@ -39,6 +39,7 @@ def _require_admin_key(
 async def list_jobs(
     q: Optional[str] = Query(default=None, max_length=120),
     scope: Optional[str] = Query(default=None, pattern="^(all|odisha|all_india)$"),
+    employment_type: Optional[str] = Query(default=None, pattern="^(all|govt|private)$"),
     sector: Optional[str] = Query(default=None, max_length=40),
     role: Optional[str] = Query(default=None, max_length=40),
     qualification: Optional[str] = Query(default=None, max_length=40),
@@ -55,8 +56,9 @@ async def list_jobs(
 ) -> JobListResponse:
     """List verified Odisha & All-India public recruitment notifications with rich filters."""
     norm_scope = None if not scope or scope == "all" else scope
+    norm_type = None if not employment_type or employment_type == "all" else employment_type
     cache_key = (
-        f"jobs:{norm_scope or 'all'}:{sector or ''}:{role or ''}:{qualification or ''}:"
+        f"jobs:{norm_scope or 'all'}:{norm_type or 'all'}:{sector or ''}:{role or ''}:{qualification or ''}:"
         f"{age or ''}:{age_relaxation}:{apply_mode or ''}:{district or ''}:"
         f"{int(closing_soon)}:{int(verified_only)}:{sort}:{q or ''}:{page}:{page_size}"
     )
@@ -68,6 +70,7 @@ async def list_jobs(
         db,
         q=q,
         scope=norm_scope,
+        employment_type=norm_type,
         sector=sector,
         role=role,
         qualification=qualification,

@@ -438,6 +438,7 @@ export const apiPaths = {
   jobs: (params?: {
     q?: string;
     scope?: string;
+    employment_type?: string;
     sector?: string;
     role?: string;
     qualification?: string;
@@ -539,6 +540,7 @@ export const api = {
   getJobs: (params?: {
     q?: string;
     scope?: string;
+    employment_type?: string;
     sector?: string;
     role?: string;
     qualification?: string;

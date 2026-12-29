@@ -15,6 +15,7 @@ export const SECTOR_LABELS: Record<string, BilingualText> = {
   railway: { en: "Railway (ECoR)", od: "ରେଳବାଇ (ECoR)" },
   banking_insurance: { en: "Banking & Insurance", od: "ବ୍ୟାଙ୍କିଂ ଓ ବୀମା" },
   it_software: { en: "IT & Software", od: "ଆଇଟି ଓ ସଫ୍ଟୱେର୍" },
+  private_sector: { en: "Private Industry & Corp", od: "ଘରୋଇ ଶିଳ୍ପ ଓ କର୍ପୋରେଟ୍" },
   central_govt: { en: "Central Govt (Odisha)", od: "କେନ୍ଦ୍ର ସରକାର (ଓଡ଼ିଶା)" },
 };
 
@@ -82,6 +83,20 @@ export const VERIFIED_PORTALS: JobPortalLink[] = [
   { key: "ltimindtree", name: { en: "LTIMindtree Careers (Bhubaneswar)", od: "LTIMindtree କ୍ୟାରିଅର (ଭୁବନେଶ୍ୱର)" }, url: "https://www.ltimindtree.com/careers/", scope: "odisha", sector: "it_software" },
   { key: "techmahindra", name: { en: "Tech Mahindra Careers (Bhubaneswar)", od: "ଟେକ୍ ମହିନ୍ଦ୍ରା କ୍ୟାରିଅର (ଭୁବନେଶ୍ୱର)" }, url: "https://careers.techmahindra.com/", scope: "odisha", sector: "it_software" },
   { key: "deloitte", name: { en: "Deloitte India Careers", od: "ଡେଲଏଟ୍ ଇଣ୍ଡିଆ କ୍ୟାରିଅର" }, url: "https://www2.deloitte.com/in/en/careers.html", scope: "odisha", sector: "it_software" },
+  { key: "tata_steel", name: { en: "Tata Steel (Kalinganagar / Odisha)", od: "ଟାଟା ଷ୍ଟିଲ୍ (କଳିଙ୍ଗନଗର)" }, url: "https://tatasteel.ripplehire.com/", scope: "odisha", sector: "private_sector" },
+  { key: "vedanta", name: { en: "Vedanta Ltd. (Jharsuguda / Lanjigarh)", od: "ବେଦାନ୍ତ (ଝାରସୁଗୁଡ଼ା)" }, url: "https://www.vedantalimited.com/", scope: "odisha", sector: "private_sector" },
+  { key: "jindal_angul", name: { en: "Jindal Steel & Power (Angul)", od: "ଜିନ୍ଦଲ ଷ୍ଟିଲ୍ (ଅନୁଗୁଳ)" }, url: "https://www.jindalsteel.in/", scope: "odisha", sector: "private_sector" },
+  { key: "amns_paradip", name: { en: "AM/NS India (Paradip)", od: "AM/NS ଇଣ୍ଡିଆ (ପାରାଦୀପ)" }, url: "https://www.amns.in/", scope: "odisha", sector: "private_sector" },
+  { key: "apollo_bbsr", name: { en: "Apollo Hospitals (Bhubaneswar)", od: "ଆପୋଲୋ ହସ୍ପିଟାଲ୍ (ଭୁବନେଶ୍ୱର)" }, url: "https://www.apollohospitals.com/careers/", scope: "odisha", sector: "private_sector" },
+  { key: "kims_bbsr", name: { en: "KIMS Hospital (Bhubaneswar)", od: "କିମ୍ସ ହସ୍ପିଟାଲ୍ (ଭୁବନେଶ୍ୱର)" }, url: "https://kims.kiit.ac.in/career/", scope: "odisha", sector: "private_sector" },
+  { key: "sum_hospital", name: { en: "SUM Ultimate Medicare (BBSR)", od: "ସମ୍ ଅଲ୍ଟିମେଟ୍ (ଭୁବନେଶ୍ୱର)" }, url: "https://www.soahospitals.com/", scope: "odisha", sector: "private_sector" },
+  { key: "utkal_hospital", name: { en: "Utkal Hospital (Bhubaneswar)", od: "ଉତ୍କଳ ହସ୍ପିଟାଲ୍ (ଭୁବନେଶ୍ୱର)" }, url: "https://utkalhospital.com/", scope: "odisha", sector: "private_sector" },
+  { key: "hdfc_bank", name: { en: "HDFC Bank Careers (Odisha)", od: "HDFC ବ୍ୟାଙ୍କ କ୍ୟାରିଅର" }, url: "https://www.hdfcbank.com/aboutus/reliable-banking/careers", scope: "odisha", sector: "private_sector" },
+  { key: "icici_bank", name: { en: "ICICI Bank Careers (Odisha)", od: "ICICI ବ୍ୟାଙ୍କ କ୍ୟାରିଅର" }, url: "https://www.icicibank.com/careers", scope: "odisha", sector: "private_sector" },
+  { key: "axis_bank", name: { en: "Axis Bank Careers (Odisha)", od: "Axis ବ୍ୟାଙ୍କ କ୍ୟାରିଅର" }, url: "https://www.axisbank.com/careers", scope: "odisha", sector: "private_sector" },
+  { key: "kotak_bank", name: { en: "Kotak Mahindra Bank Careers", od: "କୋଟକ୍ ବ୍ୟାଙ୍କ କ୍ୟାରିଅର" }, url: "https://www.kotak.com/en/about-us/careers.html", scope: "odisha", sector: "private_sector" },
+  { key: "bandhan_bank", name: { en: "Bandhan Bank Careers (Odisha)", od: "ବନ୍ଧନ ବ୍ୟାଙ୍କ କ୍ୟାରିଅର" }, url: "https://bandhanbank.com/careers", scope: "odisha", sector: "private_sector" },
+  { key: "mayfair", name: { en: "Mayfair Hotels & Resorts (Odisha)", od: "ମେଫେୟାର ହୋଟେଲ୍ସ (ଓଡ଼ିଶା)" }, url: "https://www.mayfairhotels.com/careers", scope: "odisha", sector: "private_sector" },
 ];
 
 function mkJob(
@@ -107,6 +122,9 @@ function mkJob(
     official_url,
     advt_no: opts.advt_no ?? null,
     scope: "odisha",
+    employment_type:
+      opts.employment_type ??
+      (sector === "it_software" || sector === "private_sector" ? "private" : "govt"),
     sector,
     sector_label: SECTOR_LABELS[sector] ?? SECTOR_LABELS.odisha_govt,
     role_category,
@@ -171,11 +189,26 @@ export const VERIFIED_JOBS_SNAPSHOT: JobListingItem[] = [
   mkJob(-39, "https://apply.mindfiresolutions.com/#ai-ml-engineer", "Mindfire Solutions — AI/ML Engineer (Bhubaneswar / Remote)", "Mindfire Solutions", "2–4 yrs experience focusing on Generative AI, LLMs, and agentic AI workflows. Apply via Mindfire Solutions careers portal.", "Mindfire Solutions Careers", "https://apply.mindfiresolutions.com/", "it_software", "data_ai", "engineering", { district_slug: "khordha", salary_info: "2–4 yrs · GenAI / LLMs", is_featured: true, published_at: "2026-12-28T07:00:00Z" }),
   mkJob(-40, "https://apply.mindfiresolutions.com/#sr-java-fullstack", "Mindfire Solutions — Senior Java Full Stack Engineer (Bhubaneswar)", "Mindfire Solutions", "4–6 yrs experience in Java, Spring, full-stack web architecture, and modern cloud engineering in Bhubaneswar.", "Mindfire Solutions Careers", "https://apply.mindfiresolutions.com/", "it_software", "software_it", "engineering", { district_slug: "khordha", salary_info: "4–6 yrs · Java / Spring / Cloud", is_featured: true, published_at: "2026-12-27T12:00:00Z" }),
   mkJob(-41, "https://apply.mindfiresolutions.com/#bde-fresher-bbsr", "Mindfire Solutions — Business Development Executive (Freshers, BBSR)", "Mindfire Solutions", "0–1 yrs experience (freshers eligible) for technology sales and IT services outreach out of Bhubaneswar.", "Mindfire Solutions Careers", "https://apply.mindfiresolutions.com/", "it_software", "product_design", "graduate", { district_slug: "khordha", salary_info: "0–1 yrs (Freshers) · Bhubaneswar", published_at: "2026-12-26T11:00:00Z" }),
+  mkJob(-42, "https://tatasteel.ripplehire.com/#odisha-kalinganagar", "Tata Steel (Kalinganagar & Meramandali) — Engineers, GET/JET & Safety", "Tata Steel Ltd.", "Ongoing hiring for Odisha plants across Electrical/Mechanical Maintenance, Operations, Safety, and GET/JET tracks.", "Tata Steel Official Careers", "https://tatasteel.ripplehire.com/", "private_sector", "engineering", "engineering", { advt_no: "Rolling Intake", district_slug: "jajpur", salary_info: "Private Steel Plant · Free Apply", employment_type: "private", is_featured: true, published_at: "2026-12-28T06:00:00Z" }),
+  mkJob(-43, "https://vhr.darwinbox.in/#vedanta-jharsuguda-lanjigarh", "Vedanta Ltd. (Jharsuguda & Lanjigarh) — GET, Plant Ops & Technical Roles", "Vedanta Limited", "Continuous talent hiring for Odisha aluminium & power plants (GET, Management Trainees, V-Tech/V-Reach, plant engineers).", "Vedanta Official Careers", "https://www.vedantalimited.com/", "private_sector", "engineering", "engineering", { advt_no: "Rolling Intake", district_slug: "jharsuguda", salary_info: "Aluminium & Power · Odisha Plants", employment_type: "private", is_featured: true, published_at: "2026-12-27T06:00:00Z" }),
+  mkJob(-44, "https://www.jindalsteel.in/#angul-careers", "Jindal Steel & Power (Angul) — Electrical, Mechanical, Safety & Projects", "Jindal Steel & Power", "Integrated steel plant hiring in Central Electrical (EHV/GIS), Mechanical Maintenance, Projects, Safety & internships.", "Jindal Steel Official Careers", "https://www.jindalsteel.in/", "private_sector", "engineering", "engineering", { advt_no: "Rolling Intake", district_slug: "anugul", salary_info: "Integrated Steel Plant · Angul", employment_type: "private", published_at: "2026-12-26T05:00:00Z" }),
+  mkJob(-45, "https://www.amns.in/#paradip-careers", "AM/NS India (Paradip) — GET, DET, Operations & Maintenance", "ArcelorMittal Nippon Steel India", "Paradip pellet plant & port complex hiring for Graduate/Diploma Engineer Trainees, Operations & Maintenance.", "AM/NS India Careers", "https://www.amns.in/", "private_sector", "engineering", "iti_diploma", { advt_no: "Rolling Intake", district_slug: "jagatsinghpur", salary_info: "Pellet Plant & Port · Paradip", employment_type: "private", published_at: "2026-12-25T05:00:00Z" }),
+  mkJob(-46, "https://www.apollohospitals.com/careers/#bhubaneswar", "Apollo Hospitals Bhubaneswar — RMO, Staff Nurses, Lab Tech & Admin", "Apollo Hospitals", "Private multi-specialty hospital hiring in Bhubaneswar across RMOs, Consultants, Staff Nurses, Lab Technicians & Patient Care.", "Apollo Hospitals Careers", "https://www.apollohospitals.com/careers/", "healthcare", "medical", "medical", { advt_no: "Rolling Intake", district_slug: "khordha", salary_info: "Private Hospital · Bhubaneswar", employment_type: "private", published_at: "2026-12-27T04:00:00Z" }),
+  mkJob(-47, "https://kims.kiit.ac.in/career/#kims-bbsr", "KIMS Hospital Bhubaneswar — Doctors, Nursing Faculty & Research Staff", "Kalinga Institute of Medical Sciences (KIMS)", "Private teaching hospital openings across Professors, Tutors, Nursing Faculty & project research roles (hrcell@kims.ac.in).", "KIMS Official Careers", "https://kims.kiit.ac.in/career/", "healthcare", "medical", "medical", { advt_no: "Rolling Intake", district_slug: "khordha", salary_info: "Private Teaching Hospital · BBSR", employment_type: "private", published_at: "2026-12-26T04:00:00Z" }),
+  mkJob(-48, "https://www.soahospitals.com/#sum-ultimate-careers", "SUM Ultimate Medicare (Bhubaneswar) — Nurses, Resident Doctors & Ops", "SOA / SUM Ultimate Medicare", "Super-specialty hospital hiring inpatient/critical-care Staff Nurses, Resident Doctors & operations staff in Kalinga Nagar, BBSR.", "SOA Hospitals Careers", "https://www.soahospitals.com/", "healthcare", "medical", "medical", { advt_no: "Rolling Intake", district_slug: "khordha", salary_info: "Private Super-Specialty · BBSR", employment_type: "private", published_at: "2026-12-25T04:00:00Z" }),
+  mkJob(-49, "https://utkalhospital.com/#careers-bbsr", "Utkal Hospital Bhubaneswar — ICU/OT Nurses, RMO, Radiographer & Biomed", "Utkal Hospital", "Multi-specialty hospital in Chandrasekharpur hiring Senior Staff Nurses, Emergency RMO, MRI/CT Radiographers & Biomedical Engineers.", "Utkal Hospital Careers", "https://utkalhospital.com/", "healthcare", "medical", "medical", { advt_no: "Rolling Intake", district_slug: "khordha", salary_info: "Private Hospital · Chandrasekharpur", employment_type: "private", published_at: "2026-12-24T04:00:00Z" }),
+  mkJob(-50, "https://www.hdfcbank.com/aboutus/reliable-banking/careers#odisha", "HDFC Bank (Bhubaneswar & Odisha) — Personal Banker, CCE & Branch Ops", "HDFC Bank", "Private retail banking roles across Odisha: Personal Banker, Customer Care Executive, RM & branch ops. Freshers & experienced.", "HDFC Bank Careers", "https://www.hdfcbank.com/aboutus/reliable-banking/careers", "banking_insurance", "banking_finance", "graduate", { advt_no: "Rolling Intake", salary_info: "Private Banking · Freshers & Exp.", employment_type: "private", is_featured: true, published_at: "2026-12-28T05:00:00Z" }),
+  mkJob(-51, "https://www.icicibank.com/careers#odisha", "ICICI Bank (Odisha) — Phone Banking RM, E-RM & Transaction Banking", "ICICI Bank", "Private banking roles across Bhubaneswar & Odisha branches for Phone Banking Officers, E-RMs & Transaction Banking.", "ICICI Bank Careers", "https://www.icicibank.com/careers", "banking_insurance", "banking_finance", "graduate", { advt_no: "Rolling Intake", salary_info: "Private Banking · Odisha Branches", employment_type: "private", published_at: "2026-12-27T05:00:00Z" }),
+  mkJob(-52, "https://www.axisbank.com/careers#odisha", "Axis Bank (Odisha) — Priority Banking RM, Bharat Banking & Sales", "Axis Bank", "Hiring across Odisha for Priority Banking RMs, Bharat Banking Area Managers & branch sales/bancassurance roles.", "Axis Bank Careers", "https://www.axisbank.com/careers", "banking_insurance", "banking_finance", "graduate", { advt_no: "Rolling Intake", salary_info: "Private Banking · Urban & Rural", employment_type: "private", published_at: "2026-12-26T05:00:00Z" }),
+  mkJob(-53, "https://www.kotak.com/en/about-us/careers.html#odisha", "Kotak Mahindra Bank (Bhubaneswar) — Credit Mgr, Elite Banker & Kotak 811", "Kotak Mahindra Bank", "Bhubaneswar & Cuttack roles for Elite Bankers, Asst. Branch Managers, Working Capital Credit Mgrs & Kotak 811 Officers.", "Kotak Bank Careers", "https://www.kotak.com/en/about-us/careers.html", "banking_insurance", "banking_finance", "graduate", { advt_no: "Rolling Intake", district_slug: "khordha", salary_info: "Private Banking · BBSR & Cuttack", employment_type: "private", published_at: "2026-12-25T06:00:00Z" }),
+  mkJob(-54, "https://bandhanbank.com/careers#odisha", "Bandhan Bank (Odisha) — Branch Manager, Credit Officer & Microfinance", "Bandhan Bank", "Private branch banking and microfinance openings across Odisha districts for Credit Officers, ROs & Branch Managers.", "Bandhan Bank Careers", "https://bandhanbank.com/careers", "banking_insurance", "banking_finance", "graduate", { advt_no: "Rolling Intake", salary_info: "Private Banking · All Odisha", employment_type: "private", published_at: "2026-12-24T06:00:00Z" }),
+  mkJob(-55, "https://www.mayfairhotels.com/careers#odisha", "Mayfair Hotels & Resorts (Odisha) — Hospitality, Front Office & F&B", "Mayfair Hotels & Resorts", "Odisha's flagship hospitality group hiring in Bhubaneswar, Puri, Gopalpur & Rourkela across Front Office, F&B & Corporate.", "Mayfair Careers", "https://www.mayfairhotels.com/careers", "private_sector", "product_design", "any", { advt_no: "Rolling Intake", salary_info: "Hospitality · BBSR, Puri, RKL", employment_type: "private", published_at: "2026-12-25T03:00:00Z" }),
 ];
 
 export interface SnapshotFilterOptions {
   q?: string;
   scope?: string;
+  employment_type?: string;
   sector?: string;
   role?: string;
   qualification?: string;
@@ -212,11 +245,15 @@ export function filterSnapshotJobs(
   const sector_counts: Record<string, number> = {};
   const role_counts: Record<string, number> = {};
   const qualification_counts: Record<string, number> = {};
+  let govt_count = 0;
+  let private_count = 0;
   let verified_count = 0;
   let total_vacancies = 0;
   let closing_soon_count = 0;
 
   for (const j of active) {
+    if (j.employment_type === "private") private_count += 1;
+    else govt_count += 1;
     sector_counts[j.sector] = (sector_counts[j.sector] ?? 0) + 1;
     role_counts[j.role_category] = (role_counts[j.role_category] ?? 0) + 1;
     qualification_counts[j.qualification] = (qualification_counts[j.qualification] ?? 0) + 1;
@@ -230,6 +267,12 @@ export function filterSnapshotJobs(
   const relax = Math.max(0, Math.min(opts.age_relaxation ?? 0, 15));
 
   const filtered = active.filter((j) => {
+    if (
+      opts.employment_type &&
+      opts.employment_type !== "all" &&
+      (j.employment_type ?? "govt") !== opts.employment_type
+    )
+      return false;
     if (opts.sector && j.sector !== opts.sector) return false;
     if (opts.role && j.role_category !== opts.role) return false;
     if (opts.qualification && j.qualification !== opts.qualification) return false;
@@ -280,6 +323,8 @@ export function filterSnapshotJobs(
     stats: {
       total_active: active.length,
       odisha_count: active.length,
+      govt_count,
+      private_count,
       verified_count,
       total_vacancies,
       closing_soon_count,

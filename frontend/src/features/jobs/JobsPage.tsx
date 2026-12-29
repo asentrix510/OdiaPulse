@@ -34,10 +34,7 @@ import {
 const SAVED_STORAGE_KEY = "odiapulse:saved-jobs:v1";
 const PAGE_SIZE = 24;
 
-type ScopeTab = "all" | "govt_psu" | "edu_health" | "it_tech" | "saved";
-
-const GOVT_PSU_SECTORS = new Set(["odisha_govt", "psu", "defence_police", "judiciary", "railway", "central_govt"]);
-const EDU_HEALTH_SECTORS = new Set(["education_research", "healthcare"]);
+type ScopeTab = "all" | "govt" | "private" | "it_tech" | "saved";
 
 function readSavedUrls(): string[] {
   try {
@@ -68,6 +65,7 @@ export function JobsPage() {
   const debouncedQuery = useDebouncedValue(query, 220);
   const [ageInput, setAgeInput] = useState("");
   const [ageRelax, setAgeRelax] = useState(false);
+  const [employmentTypeFilter, setEmploymentTypeFilter] = useState<string>("");
   const [sector, setSector] = useState("");
   const [role, setRole] = useState("");
   const [qualification, setQualification] = useState("");
@@ -95,10 +93,14 @@ export function JobsPage() {
     return Math.round(n);
   }, [ageInput]);
 
+  const effectiveEmploymentType =
+    tab === "govt" ? "govt" : tab === "private" ? "private" : employmentTypeFilter || undefined;
+
   const apiParams = useMemo(
     () => ({
       q: debouncedQuery.trim() || undefined,
       scope: "odisha",
+      employment_type: effectiveEmploymentType,
       sector: tab === "it_tech" ? "it_software" : sector || undefined,
       role: role || undefined,
       qualification: qualification || undefined,
@@ -110,10 +112,11 @@ export function JobsPage() {
       verified_only: verifiedOnly || undefined,
       sort,
       page,
-      page_size: tab === "govt_psu" || tab === "edu_health" ? 60 : PAGE_SIZE,
+      page_size: PAGE_SIZE,
     }),
     [
       debouncedQuery,
+      effectiveEmploymentType,
       tab,
       sector,
       role,
@@ -185,6 +188,7 @@ export function JobsPage() {
       filterSnapshotJobs(VERIFIED_JOBS_SNAPSHOT, {
         q: debouncedQuery,
         scope: "odisha",
+        employment_type: effectiveEmploymentType,
         sector: tab === "it_tech" ? "it_software" : sector || undefined,
         role: role || undefined,
         qualification: qualification || undefined,
@@ -198,6 +202,7 @@ export function JobsPage() {
       }),
     [
       debouncedQuery,
+      effectiveEmploymentType,
       tab,
       sector,
       role,
@@ -222,6 +227,7 @@ export function JobsPage() {
       .filter((item): item is JobListingItem => Boolean(item));
     return filterSnapshotJobs(items, {
       q: debouncedQuery,
+      employment_type: employmentTypeFilter || undefined,
       sector: sector || undefined,
       role: role || undefined,
       qualification: qualification || undefined,
@@ -237,6 +243,7 @@ export function JobsPage() {
     savedUrls,
     savedItemsCache,
     debouncedQuery,
+    employmentTypeFilter,
     sector,
     role,
     qualification,
@@ -250,40 +257,20 @@ export function JobsPage() {
     sort,
   ]);
 
-  const visibleJobs = useMemo(() => {
-    if (tab === "saved") return savedJobsList;
-    if (tab === "govt_psu") return effective.jobs.filter((j) => GOVT_PSU_SECTORS.has(j.sector));
-    if (tab === "edu_health") return effective.jobs.filter((j) => EDU_HEALTH_SECTORS.has(j.sector));
-    return effective.jobs;
-  }, [tab, savedJobsList, effective.jobs]);
+  const visibleJobs = tab === "saved" ? savedJobsList : effective.jobs;
   const totalPages =
-    tab === "saved" || tab === "govt_psu" || tab === "edu_health"
-      ? 1
-      : Math.max(1, Math.ceil((effective.total || 0) / PAGE_SIZE));
+    tab === "saved" ? 1 : Math.max(1, Math.ceil((effective.total || 0) / PAGE_SIZE));
   const portals: JobPortalLink[] =
     effective.portals && effective.portals.length > 0 ? effective.portals : VERIFIED_PORTALS;
 
-  const govtPsuCount = useMemo(
-    () =>
-      Object.entries(effective.sector_counts).reduce(
-        (sum, [k, v]) => (GOVT_PSU_SECTORS.has(k) ? sum + v : sum),
-        0
-      ),
-    [effective.sector_counts]
-  );
-  const eduHealthCount = useMemo(
-    () =>
-      Object.entries(effective.sector_counts).reduce(
-        (sum, [k, v]) => (EDU_HEALTH_SECTORS.has(k) ? sum + v : sum),
-        0
-      ),
-    [effective.sector_counts]
-  );
+  const govtCount = effective.stats.govt_count ?? 0;
+  const privateCount = effective.stats.private_count ?? 0;
   const itTechCount = effective.sector_counts.it_software ?? 0;
 
   const activeFilterCount =
     (debouncedQuery.trim() ? 1 : 0) +
     (parsedAge !== undefined ? 1 : 0) +
+    (employmentTypeFilter ? 1 : 0) +
     (sector ? 1 : 0) +
     (role ? 1 : 0) +
     (qualification ? 1 : 0) +
@@ -296,6 +283,7 @@ export function JobsPage() {
     setQuery("");
     setAgeInput("");
     setAgeRelax(false);
+    setEmploymentTypeFilter("");
     setSector("");
     setRole("");
     setQualification("");
@@ -370,7 +358,10 @@ export function JobsPage() {
   };
 
   const odishaItPortals = portals.filter((p) => p.sector === "it_software");
-  const odishaPortals = portals.filter((p) => p.sector !== "it_software");
+  const odishaPrivatePortals = portals.filter((p) => p.sector === "private_sector");
+  const odishaPortals = portals.filter(
+    (p) => p.sector !== "it_software" && p.sector !== "private_sector"
+  );
 
   return (
     <motion.div
@@ -427,18 +418,18 @@ export function JobsPage() {
           </div>
           <div className="px-4 py-3">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
-              {t.jobs.odishaStat}
+              {lang === "od" ? "ସରକାରୀ ଚାକିରି" : "Government"}
             </p>
             <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-[#B91C1C] dark:text-[#F87171]">
-              {effective.stats.odisha_count.toLocaleString("en-IN")}
+              {govtCount.toLocaleString("en-IN")}
             </p>
           </div>
           <div className="px-4 py-3 border-r border-ivory-border lg:border-r-0">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
-              {t.jobs.vacanciesStat}
+              {lang === "od" ? "ଘରୋଇ ଚାକିରି" : "Private"}
             </p>
-            <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-charcoal">
-              {effective.stats.total_vacancies.toLocaleString("en-IN")}+
+            <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-sky-700 dark:text-sky-400">
+              {privateCount.toLocaleString("en-IN")}
             </p>
           </div>
           <div className="px-4 py-3">
@@ -458,8 +449,8 @@ export function JobsPage() {
           {(
             [
               { id: "all", label: t.jobs.tabAll, count: effective.stats.total_active },
-              { id: "govt_psu", label: t.jobs.tabOdisha, count: govtPsuCount },
-              { id: "edu_health", label: t.jobs.tabAllIndia, count: eduHealthCount },
+              { id: "govt", label: lang === "od" ? "ସରକାରୀ" : "Government", count: govtCount },
+              { id: "private", label: lang === "od" ? "ଘରୋଇ" : "Private", count: privateCount },
               { id: "it_tech", label: lang === "od" ? "ଆଇଟି ଓ ଟେକ୍" : "IT & Tech", count: itTechCount },
               { id: "saved", label: t.jobs.tabSaved, count: savedUrls.length },
             ] as const
@@ -577,7 +568,28 @@ export function JobsPage() {
 
         {/* Detailed Filter Grid */}
         <div className={`${showFiltersMobile ? "block" : "hidden lg:block"} space-y-3 pt-1`}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {/* Govt vs Private */}
+            <label className="space-y-1 block">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
+                {lang === "od" ? "ଚାକିରି ପ୍ରକାର" : "Job Type"}
+              </span>
+              <select
+                value={tab === "govt" || tab === "private" ? tab : employmentTypeFilter}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setEmploymentTypeFilter(val);
+                  if (tab === "govt" || tab === "private") setTab("all");
+                  setPage(1);
+                }}
+                className="h-9 w-full border border-ivory-border bg-ivory px-2.5 text-xs font-medium text-charcoal focus:border-charcoal focus:outline-none cursor-pointer"
+              >
+                <option value="">{t.jobs.allOption}</option>
+                <option value="govt">{lang === "od" ? "ସରକାରୀ (Govt & PSU)" : "Government & PSU"}</option>
+                <option value="private">{lang === "od" ? "ଘରୋଇ (Private)" : "Private Sector"}</option>
+              </select>
+            </label>
+
             {/* Sector */}
             <label className="space-y-1 block">
               <span className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
@@ -741,6 +753,29 @@ export function JobsPage() {
               </button>
             )}
           </div>
+          {odishaPrivatePortals.length > 0 && (
+            <div>
+              <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-400">
+                Odisha Private Industry, Healthcare, Banking & Hospitality
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {odishaPrivatePortals.map((portal) => (
+                  <a
+                    key={portal.key}
+                    href={portal.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex items-center justify-between gap-2 border border-ivory-border bg-ivory-card px-3.5 py-3 hover:border-amber-600 transition-colors"
+                  >
+                    <span className="text-xs font-bold text-charcoal group-hover:text-amber-700 dark:group-hover:text-amber-400 leading-snug">
+                      {pick(portal.name)}
+                    </span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-muted group-hover:text-amber-700 dark:group-hover:text-amber-400" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -797,12 +832,18 @@ export function JobsPage() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] ${
-                          job.scope === "odisha"
-                            ? "bg-[#B91C1C] text-white"
-                            : "bg-charcoal text-ivory"
+                          job.employment_type === "private"
+                            ? "bg-sky-700 text-white"
+                            : "bg-[#B91C1C] text-white"
                         }`}
                       >
-                        {job.scope === "odisha" ? "ODISHA" : "ALL INDIA"}
+                        {job.employment_type === "private"
+                          ? lang === "od"
+                            ? "ଘରୋଇ"
+                            : "PRIVATE"
+                          : lang === "od"
+                          ? "ସରକାରୀ"
+                          : "GOVT"}
                       </span>
 
                       {job.is_verified && (
@@ -1045,6 +1086,29 @@ export function JobsPage() {
                       {pick(portal.name)}
                     </span>
                     <ArrowUpRight className="h-4 w-4 shrink-0 text-muted group-hover:text-sky-700 dark:group-hover:text-sky-400" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+          {odishaPrivatePortals.length > 0 && (
+            <div>
+              <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-400">
+                Odisha Private Industry, Healthcare, Banking & Hospitality
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {odishaPrivatePortals.map((portal) => (
+                  <a
+                    key={portal.key}
+                    href={portal.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex items-center justify-between gap-2 border border-ivory-border bg-ivory-card px-3.5 py-3 hover:border-amber-600 transition-colors"
+                  >
+                    <span className="text-xs font-bold text-charcoal group-hover:text-amber-700 dark:group-hover:text-amber-400 leading-snug">
+                      {pick(portal.name)}
+                    </span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-muted group-hover:text-amber-700 dark:group-hover:text-amber-400" />
                   </a>
                 ))}
               </div>

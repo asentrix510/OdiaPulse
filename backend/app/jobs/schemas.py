@@ -29,6 +29,7 @@ class JobListingResponse(BaseModel):
     advt_no: Optional[str] = None
 
     scope: str
+    employment_type: str = "govt"  # govt | private
     sector: str
     sector_label: BilingualText
     role_category: str
@@ -55,6 +56,8 @@ class JobListingResponse(BaseModel):
 class JobStatsResponse(BaseModel):
     total_active: int
     odisha_count: int
+    govt_count: int = 0
+    private_count: int = 0
     verified_count: int
     total_vacancies: int
     closing_soon_count: int
