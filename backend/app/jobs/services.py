@@ -852,8 +852,80 @@ async def _fetch_himalayas_feed(client: httpx.AsyncClient) -> List[Dict[str, Any
         return []
 
 
+async def _fetch_csm_tech_jobs(client: httpx.AsyncClient) -> List[Dict[str, Any]]:
+    """Fetch live Bhubaneswar openings directly from CSM Technologies' public career listing."""
+    url = "https://www.csm.tech/explore-openings"
+    try:
+        resp = await get_with_retry(
+            client, url, headers={"User-Agent": "OdiaPulse/1.0 (+https://odiapulse.local)"}, retries=1
+        )
+        if resp.status_code != 200:
+            return []
+        detail_urls = sorted(
+            set(re.findall(r"https://www\.csm\.tech/job-details/[a-z0-9\-]+", resp.text, re.I))
+        )[:12]
+        results: List[Dict[str, Any]] = []
+        for d_url in detail_urls:
+            try:
+                dr = await get_with_retry(
+                    client, d_url, headers={"User-Agent": "OdiaPulse/1.0 (+https://odiapulse.local)"}, retries=0
+                )
+                if dr.status_code != 200:
+                    continue
+                plain = " ".join(re.sub(r"<[^>]+>", " ", dr.text).split())
+                ref_match = re.search(r"Ref\.\s*([A-Z0-9]+)\s*(.{0,260}?)Apply", plain)
+                if not ref_match:
+                    continue
+                snippet = ref_match.group(2)
+                if "bhubaneswar" not in snippet.lower() and "odisha" not in snippet.lower():
+                    continue
+                title_match = re.search(r"<title>(.*?)</title>", dr.text, re.S)
+                raw_title = _clean_html(
+                    (title_match.group(1) if title_match else "").replace("CSM is Hiring |", "").strip(),
+                    max_len=160,
+                )
+                if not raw_title:
+                    continue
+                results.append(
+                    {
+                        "url": d_url[:700],
+                        "title_hash": _title_hash(f"CSM Technologies — {raw_title} (Bhubaneswar)"),
+                        "title": f"CSM Technologies — {raw_title} (Bhubaneswar)",
+                        "organization": "CSM Technologies",
+                        "summary": _clean_html(f"Ref. {ref_match.group(1)} · {snippet}", max_len=240),
+                        "source_name": "CSM Technologies Careers",
+                        "official_url": d_url[:700],
+                        "advt_no": ref_match.group(1),
+                        "scope": "odisha",
+                        "sector": "it_software",
+                        "role_category": _classify_role(raw_title.lower()),
+                        "qualification": "engineering",
+                        "district_slug": "khordha",
+                        "vacancies": _extract_vacancies(snippet),
+                        "age_min": None,
+                        "age_max": None,
+                        "salary_info": None,
+                        "apply_mode": "online",
+                        "status": "open",
+                        "start_date": None,
+                        "last_date": None,
+                        "exam_date": None,
+                        "is_verified": True,
+                        "is_featured": False,
+                        "is_curated": False,
+                        "published_at": datetime.now(timezone.utc),
+                    }
+                )
+            except Exception:
+                continue
+        return results
+    except Exception as exc:
+        logger.warning("CSM Tech live feed failed: %s", exc)
+        return []
+
+
 async def refresh_job_feeds(db: AsyncSession) -> int:
-    """Fetch Odisha-only recruitment notifications from public RSS feeds concurrently."""
+    """Fetch Odisha-only recruitment notifications from public RSS feeds + CSM Tech live careers."""
     if _REFRESH_LOCK.locked():
         return 0
 
@@ -861,6 +933,7 @@ async def refresh_job_feeds(db: AsyncSession) -> int:
         async with acquire_http_client(httpx) as client:
             batches = await asyncio.gather(
                 *[_fetch_job_feed(client, f) for f in JOB_FEEDS],
+                _fetch_csm_tech_jobs(client),
                 return_exceptions=True,
             )
         candidates: List[Dict[str, Any]] = []
